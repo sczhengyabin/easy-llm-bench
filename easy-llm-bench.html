@@ -185,9 +185,9 @@
   .row-field{margin-bottom:10px}
 
   /* category chips（类别说明收在 title 悬停提示里） */
-  .cats{display:grid; grid-template-columns:1fr 1fr; gap:7px}
+  .cats{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:7px}
   .cat{
-    display:flex; gap:8px; align-items:center; padding:7px 9px;
+    display:flex; gap:8px; align-items:center; padding:7px 9px; min-width:0;
     border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface);
     cursor:pointer; transition:border-color .12s, background .12s;
   }
@@ -195,7 +195,7 @@
   .cat input{accent-color:var(--teal); flex:0 0 auto; width:15px; height:15px}
   .cat.on{border-color:var(--teal); background:var(--teal-soft)}
   .cat .c-body{min-width:0}
-  .cat .c-name{font-weight:600; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .cat .c-name{font-weight:600; font-size:12.5px; line-height:1.25; overflow-wrap:anywhere}
   .flabel{font-size:11px; color:var(--ink-2); font-weight:500; display:block; margin-bottom:4px; letter-spacing:.01em}
 
 
@@ -2811,7 +2811,7 @@
     if (EN[s]) return EN[s];
     var m;
     if ((m = /^Prefill (.+) 上下文$/.exec(s))) return "Prefill " + m[1];
-    if ((m = /^Decode · (.+) · (.+)$/.exec(s))) return "Decode · " + t(m[1]) + " · " + m[2];
+    if ((m = /^Decode · (.+) · (.+?)(?: 上下文)?$/.exec(s))) return "Decode · " + t(m[1]) + " · " + m[2];
     if ((m = /^并发 (\d+) ×（输入 (.+) \+ 输出 (\d+)）= (.+) > 上限 (.+)$/.exec(s)))
       return "c" + m[1] + " × (input " + m[2] + " + output " + m[3] + ") = " + m[4] + " > limit " + m[5];
     if ((m = /^预热：并发 (\d+) · 短上下文 Decode（(.+)）$/.exec(s))) return "Warm-up: c" + m[1] + " short Decode (" + m[2] + ")";
@@ -3191,7 +3191,10 @@
 
   // ---------- categories ----------
   function renderCats() {
-    var wrap = $("cats"); wrap.innerHTML = "";
+    var wrap = $("cats");
+    // 重绘（含语言切换）要保持当前勾选，只有首次渲染才用默认勾选
+    var sel = wrap.children.length ? selectedCats() : ["creative", "reasoning", "code"];
+    wrap.innerHTML = "";
     wrap.setAttribute("aria-label", t("任务类别"));
     state.cats.forEach(function (c) {
       var box = el("label", { "class": "cat" });
@@ -3199,7 +3202,7 @@
       var chk = el("input", { type: "checkbox", value: c.id, id: "cat-" + c.id });
       chk.setAttribute("aria-label", t(c.name));
       if (c.description) { box.setAttribute("title", t(c.description)); chk.setAttribute("title", t(c.description)); }
-      if (["creative", "reasoning", "code"].indexOf(c.id) >= 0) { chk.checked = true; box.classList.add("on"); }
+      if (sel.indexOf(c.id) >= 0) { chk.checked = true; box.classList.add("on"); }
       chk.addEventListener("change", function () { box.classList.toggle("on", chk.checked); updatePlanNote(); });
       var info = el("div", { "class": "c-body" }, [
         el("div", { "class": "c-name", text: t(c.name) })
@@ -3742,7 +3745,7 @@
       if (st !== "running" && st !== "pending") ended++;
     }
     var fp = [run.id || "", state.conc, state.metric || "ttft", (run.config && run.config.concurrencyLevels || []).join("/"),
-      groups.length, done, recs.length, ended, run.status].join("|");
+      groups.length, done, recs.length, ended, run.status, state.lang].join("|");
     if (fp === state._viewFp) return;
     state._viewFp = fp;
     wrap.innerHTML = ""; note.textContent = "";
@@ -4120,7 +4123,7 @@
     // 数值指纹：运行中每 200ms 都会走到这里，只有对比内容真的变了才重建这块 DOM
     var note = $("cmpNote");
     var r0 = function (v) { return v == null ? "-" : Math.round(v); };
-    var fp = [b.run.id, cur.id, cur.status, b.run.status, modeSame ? "same" : "diff", concDiff ? lvB + "|" + lvA : "same", diffs.join(";"),
+    var fp = [b.run.id, cur.id, cur.status, b.run.status, modeSame ? "same" : "diff", concDiff ? lvB + "|" + lvA : "same", diffs.join(";"), state.lang,
       rows.map(function (rw) { return rw.label + ":" + (rw.ok ? 1 : 0) + ":" + r0(rw.bs.ttftMean) + ">" + r0(rw.cs.ttftMean) + "/" + r0(rw.bs.speedMean) + ">" + r0(rw.cs.speedMean); }).join("|")].join("#");
     if (fp === state._cmpFp && !note.classList.contains("hide")) return;
     state._cmpFp = fp;
