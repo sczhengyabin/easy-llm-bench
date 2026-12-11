@@ -681,6 +681,12 @@
       <span id="bannerWarnText"></span>
     </div>
 
+    <!-- 历史持久存储提示：独立于运行提示，开始测量时不会被清掉 -->
+    <div class="banner warn" id="histWarn" role="alert">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8a3d14" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+      <span id="histWarnText"></span>
+    </div>
+
     <div class="viewing-bar hide" id="viewingBar">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
       <span id="viewingText"></span>
@@ -2924,6 +2930,12 @@
     "历史快照 · {mode} · {st}": "History snapshot · {mode} · {st}",
     "历史记录": "History",
     "历史记录无法保存到 localStorage（可能已满或被禁用），本次会话的历史仅保留在内存中。": "History could not be saved to localStorage (possibly full or disabled); this session's history is kept in memory only.",
+    "历史记录已满：已自动移除最早的 {n} 条记录以保存最新记录。": "History storage is full: the oldest {n} entries were removed to keep the newest one.",
+    "历史记录保存失败：浏览器存储空间不足。已有历史记录保持不变，最新记录仅保留在本次会话中，腾出空间后再次测量会自动重试。": "Failed to save history: browser storage is full. Existing history is left unchanged, the newest entry stays in this session only, and starting another measurement retries automatically once space is free.",
+    "历史记录保存失败：浏览器存储空间不足。已有历史记录保持不变，本次会话的改动仅保留在内存中。": "Failed to save history: browser storage is full. Existing history is left unchanged; this session's changes stay in memory only.",
+    "历史记录已在其他浏览器标签页被修改：为避免覆盖别人的改动，本次没有写入。请刷新页面后再保存；本次会话的改动仅保留在内存中。": "History was changed in another browser tab. Nothing was written, so those changes are not overwritten. Refresh the page before saving; changes made in this session stay in memory only.",
+    "浏览器中已保存的历史记录无法解析，清空会永久删除它。仍要清空？": "The history saved in this browser cannot be read; clearing deletes it permanently. Clear anyway?",
+    "浏览器中已保存的历史记录无法解析。为避免覆盖，本次会话不会写入历史记录。": "The history saved in this browser cannot be read. To avoid overwriting it, this session does not write history.",
     "历史记录读取失败，已重置为内存存储。": "Failed to read history; reset to in-memory storage.",
     "历史：": "History: ",
     "发一条极短请求，探测服务端是否返回 usage token 统计": "Send a very short request to probe whether the server returns usage token statistics",
@@ -2992,9 +3004,9 @@
     "收起历史记录": "Collapse history",
     "改名": "Rename",
     "无成功请求": "No successful requests",
-    "无法清除浏览器持久存储，本次会话历史已清空。": "Could not clear browser persistent storage; this session's history was cleared.",
+    "无法清除浏览器持久存储，历史记录未清空。": "Could not clear browser persistent storage; history was not cleared.",
     "暂无分组数据。": "No group data yet.",
-    "暂无历史记录。完成一次测量后会自动保存（最多 10 条）。": "No history yet. Each completed measurement is saved automatically (up to 10 entries).",
+    "暂无历史记录。完成一次测量后会自动保存（最多 50 条）。": "No history yet. Each completed measurement is saved automatically (up to 50 entries).",
     "暂无记录": "No records yet",
     "服务地址 Endpoint": "Endpoint",
     "服务地址不能为空。": "Endpoint must not be empty.",
@@ -3169,6 +3181,7 @@
   var LS_HIST = "llm-bench-history-v1";
   var LS_CFG = "llm-bench-config-v1";
   var LS_UI = "llm-bench-ui-v1";   // 界面折叠偏好（当前只有历史区域）
+  var HIST_MAX = 50;               // 历史记录保留上限（存储容量不足时会先淘汰最旧的）
 
   var state = {
     lang: "zh",                   // 界面语言：zh / en（中文原文即 i18n key）
@@ -3183,6 +3196,9 @@
     viewing: null, // 展示历史时的 run
     viewingEntry: null,    // 展示历史时的历史条目（切换语言时重绘横幅）
     storageOk: true,
+    histBlocked: false,    // 已保存的历史无法解析：本次会话不再写历史，避免覆盖
+    histWarn: null,        // 持久存储提示（{key,params}），不随开始测量被清掉
+    _histRaw: null,        // 最近一次读到 / 写入的原始字符串；每次 setItem 前与磁盘比对，冲突就不写
     cats: FALLBACK_CATS,
     models: [],          // 最近一次 GET /models 返回的 id 列表
     modelOpen: false,    // 模型下拉是否展开
@@ -3206,7 +3222,7 @@
   var EN = window.LLMBENCH_I18N || {};
   var DOC_TITLE = "LLM 测量台 · Prefill / Decode 基准";
   var NO_I18N = ["statusText", "topDone", "topWall", "lenNotePrefill", "lenNoteDecode", "cats",
-    "usageChip", "bannerWarnText", "resultsOverview", "runWarnList", "cmpNote", "errors",
+    "usageChip", "bannerWarnText", "histWarnText", "resultsOverview", "runWarnList", "cmpNote", "errors",
     "histCount", "histList", "baselineSel", "viewingText", "engineVersion", "btnDelSel", "btnHistToggle",
     "cfgSaved"];
   var NO_SEL = "#" + NO_I18N.join(",#");
@@ -3289,6 +3305,7 @@
     renderModelMenu();
     $("modelToggle").title = t(modelIds().length ? "展开模型列表" : "需先获取模型");
     syncHistUi(); renderHistory();
+    renderHistWarn();   // 持久存储提示也是 i18n 文案，切语言要跟着重绘
     if (state.viewing || state.run) updateStatusFromRun(state.viewing || state.run);
     else setStatus($("statusPill").getAttribute("data-tone") || "idle", t("待命"));
     renderRun(state.viewing || state.run);
@@ -3344,6 +3361,19 @@
 
   // ---------- banner ----------
   function warn(msg) { if (!msg) { $("bannerWarn").classList.remove("show"); return; } $("bannerWarnText").textContent = msg; $("bannerWarn").classList.add("show"); }
+  // 历史持久存储提示：单独一条横幅。运行提示（warn）每次开始测量都会被清空，
+  // 存储问题不会自己好，所以必须留在原地，直到状态真的恢复。
+  function setHistWarn(key, params) {
+    state.histWarn = key ? { key: key, params: params || null } : null;
+    renderHistWarn();
+  }
+  function renderHistWarn() {
+    var box = $("histWarn"), txt = $("histWarnText");
+    if (!box || !txt) return;
+    if (!state.histWarn) { box.classList.remove("show"); txt.textContent = ""; return; }
+    txt.textContent = t(state.histWarn.key, state.histWarn.params);
+    box.classList.add("show");
+  }
 
   // ---------- status ----------
   function setStatus(tone, text) {
@@ -4411,6 +4441,15 @@
   function stripKey(cfg) { if (!cfg) return cfg; var c = {}; for (var k in cfg) if (k !== "apiKey") c[k] = cfg[k]; return c; }
 
   // ---------- history ----------
+  // 存储格式（同一个 key，LS_HIST）：
+  //   新格式：{ v:2, e:[条目...], r:[请求记录池...] }
+  //     - run.records / group.records 只存记录池下标，同一份请求记录只写一次
+  //       （旧格式里 run.records 与 group.records 是同一批对象的重复副本，正文字符串被写了多遍）
+  //     - 其余字段（含旧版本遗留字段）原样保留，读取时按下标还原成完整的记录对象
+  //   压缩：{ v:2, z:"gzip", d:"<base64>" }，内容与上面同一份 JSON 的 gzip 结果。
+  //     只有确实更小才用；浏览器不支持 CompressionStream 时退回明文。
+  //   旧格式：裸数组 [{id,savedAt,name,run}]，读取时直接接受，不做改写式迁移。
+  // 读取 / 写入都是异步的（解压、压缩），所以所有历史操作都走 histChain 串行执行。
   function trimRunForStore(run) {
     var cut = JSON.parse(JSON.stringify(run, function (k, v) { return k === "apiKey" ? undefined : v; }));
     cut.config = stripKey(cut.config);
@@ -4429,22 +4468,202 @@
     cut.outputTruncatedForHistory = true;
     return cut;
   }
+
+  // ---- 串行队列：读取先于写入，写入之间不会互相覆盖 ----
+  var histChain = Promise.resolve();
+  function histEnqueue(task) {
+    var p = histChain.then(function () { return task(); });
+    histChain = p.then(function () {}, function () {});   // 一次失败不阻塞后续操作
+    return p;
+  }
+
+  // ---- 打包 / 还原 ----
+  function packHistory(entries) {
+    var pool = [], map = {};
+    var idx = function (r) {
+      var rec = (r && typeof r === "object") ? r : {};   // 非对象记录用空对象占位，避免写出自己都读不回来的归档
+      var key = JSON.stringify(rec);
+      if (Object.prototype.hasOwnProperty.call(map, key)) return map[key];
+      pool.push(rec); map[key] = pool.length - 1; return pool.length - 1;
+    };
+    return {
+      v: 2,
+      e: (entries || []).map(function (h) {
+        var out = {}, k;
+        for (k in h) if (k !== "run") out[k] = h[k];
+        var run = h.run || {}, cut = {};
+        for (k in run) if (k !== "records" && k !== "groups") cut[k] = run[k];
+        cut.records = (Array.isArray(run.records) ? run.records : []).map(idx);
+        cut.groups = (Array.isArray(run.groups) ? run.groups : []).map(function (g) {
+          var gg = {}, gk;
+          for (gk in g) if (gk !== "records") gg[gk] = g[gk];
+          if (Array.isArray(g.records)) gg.records = g.records.map(idx);
+          return gg;
+        });
+        out.run = cut;
+        return out;
+      }),
+      r: pool
+    };
+  }
+  function unpackHistory(obj) {
+    // 严格校验 v2 结构：任何不认识的形态都返回 null，调用方据此判为“不可读”并放弃覆盖，
+    // 绝不把坏下标悄悄当成“记录缺失”后写回磁盘。
+    if (!obj || typeof obj !== "object" || obj.v !== 2 || !Array.isArray(obj.e) || !Array.isArray(obj.r)) return null;
+    var pool = obj.r, ok = true;
+    var badRef = function (i) {
+      if (typeof i !== "number" || i < 0 || i >= pool.length) { ok = false; return true; }
+      if (!pool[i] || typeof pool[i] !== "object") { ok = false; return true; }
+      return false;
+    };
+    var out = obj.e.map(function (h) {
+      if (!ok) return null;
+      if (!h || typeof h !== "object" || !h.run || typeof h.run !== "object") { ok = false; return null; }
+      var run = h.run;
+      if (!Array.isArray(run.records) || !Array.isArray(run.groups)) { ok = false; return null; }
+      var mine = {};
+      var rec = function (i) {
+        if (badRef(i)) return null;
+        if (!mine[i]) mine[i] = JSON.parse(JSON.stringify(pool[i]));   // 每条目一份副本，保持旧的内存形态
+        return mine[i];
+      };
+      var entry = {}, k;
+      for (k in h) if (k !== "run") entry[k] = h[k];
+      var full = {};
+      for (k in run) if (k !== "records" && k !== "groups") full[k] = run[k];
+      full.records = run.records.map(rec);
+      full.groups = run.groups.map(function (g) {
+        if (!ok) return null;
+        if (!g || typeof g !== "object") { ok = false; return null; }
+        var gg = {}, gk;
+        for (gk in g) if (gk !== "records") gg[gk] = g[gk];
+        if (g.records != null) {
+          if (!Array.isArray(g.records)) { ok = false; return null; }
+          gg.records = g.records.map(rec);
+        }
+        return gg;
+      });
+      entry.run = full;
+      return entry;
+    });
+    return ok ? out : null;
+  }
+
+  // ---- gzip（浏览器原生，无依赖）----
+  function b64FromBytes(u8) {
+    var s = "", step = 0x8000;
+    for (var i = 0; i < u8.length; i += step) s += String.fromCharCode.apply(null, u8.subarray(i, i + step));
+    return btoa(s);
+  }
+  function bytesFromB64(b64) {
+    var s = atob(b64), u8 = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i);
+    return u8;
+  }
+  function gzipB64(text) {
+    // 只有压缩和解压能力都在才写压缩包：否则可能写出自己都读不回来的归档
+    if (typeof CompressionStream === "undefined" || typeof DecompressionStream === "undefined" ||
+        typeof TextEncoder === "undefined" || typeof Blob === "undefined" || typeof Response === "undefined") {
+      return Promise.resolve(null);
+    }
+    try {
+      var stream = new Blob([new TextEncoder().encode(text)]).stream().pipeThrough(new CompressionStream("gzip"));
+      return new Response(stream).arrayBuffer().then(function (buf) {
+        return b64FromBytes(new Uint8Array(buf));
+      }, function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
+  function gunzipText(b64) {
+    if (typeof DecompressionStream === "undefined" || typeof Blob === "undefined" || typeof Response === "undefined") {
+      return Promise.reject(new Error("no DecompressionStream"));
+    }
+    try {
+      var bytes = bytesFromB64(b64);   // 非法 base64 会直接抛，必须转成 rejected promise
+      var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+      return new Response(stream).text();
+    } catch (e) { return Promise.reject(e); }
+  }
+
+  // 编码成待写入的字符串：压缩后反而更大时用明文（绝不因为压缩而变大）
+  function encodeHistory(entries) {
+    var plain = JSON.stringify(packHistory(entries), function (k, v) { return k === "apiKey" ? undefined : v; });
+    return gzipB64(plain).then(function (b64) {
+      if (!b64) return plain;
+      var packed = JSON.stringify({ v: 2, z: "gzip", d: b64 });
+      return packed.length < plain.length ? packed : plain;
+    });
+  }
+  // 解析已存内容；不可解析时 ok:false（调用方必须据此放弃覆盖）
+  function decodeHistory(raw) {
+    if (raw == null) return Promise.resolve({ ok: true, entries: [] });
+    var obj;
+    try { obj = JSON.parse(raw); } catch (e) { return Promise.resolve({ ok: false }); }
+    if (Array.isArray(obj)) return Promise.resolve(wrapEntries(obj));                              // 旧格式：裸数组
+    if (obj && typeof obj === "object" && typeof obj.z === "string") {
+      return gunzipText(obj.d).then(function (text) {
+        try { return wrapEntries(unpackHistory(JSON.parse(text))); }
+        catch (e) { return { ok: false }; }
+      }, function () { return { ok: false }; });
+    }
+    if (obj && typeof obj === "object" && obj.v === 2) return Promise.resolve(wrapEntries(unpackHistory(obj)));
+    return Promise.resolve({ ok: false });
+  }
+  // 任何一条不合法就整份判为不可读：宁可提示“读不了”，也不部分接受后把磁盘覆盖掉
+  function wrapEntries(list) {
+    if (!Array.isArray(list)) return { ok: false };
+    for (var i = 0; i < list.length; i++) if (!validHistEntry(list[i])) return { ok: false };
+    return { ok: true, entries: list };
+  }
+  function validHistEntry(h) {
+    return !!h && !!h.run && Array.isArray(h.run.records) && (typeof h.savedAt === "number" || typeof h.savedAt === "string");
+  }
+
+  // 提交一份新的内存历史（修复基线 / 选中项的悬空引用）
+  function commitHistory(list) {
+    state.history = list;
+    if (state.baselineId && !state.history.some(function (h) { return h.run && h.run.id === state.baselineId; })) {
+      state.baselineId = "";
+      hideCompare();
+    }
+    Object.keys(state.histSel).forEach(function (k) {
+      if (!state.history.some(function (h) { return h.id === k; })) delete state.histSel[k];
+    });
+    renderHistory();
+  }
+  function blockHistWrites() {
+    state.histBlocked = true;
+    setHistWarn("浏览器中已保存的历史记录无法解析。为避免覆盖，本次会话不会写入历史记录。");
+  }
+
   function saveHistory(run) {
     if (!run || !run.records || !run.records.length) return;
     var entry = { id: run.id || ("h" + Date.now()), savedAt: Date.now(), name: null, run: trimRunForStore(run) };
-    state.history = state.history.filter(function (h) { return h.id !== entry.id; });
-    state.history.unshift(entry);
-    if (state.history.length > 10) state.history = state.history.slice(0, 10);
-    renderHistory();
-    persistHistory();
+    histEnqueue(function () {
+      var rest = state.history.filter(function (h) { return h.id !== entry.id; });
+      rest.unshift(entry);
+      commitHistory(rest.slice(0, HIST_MAX));
+      return writeHistory(true);   // 只有保存新测量才允许在容量不足时淘汰最旧的
+    });
   }
+  // 启动读取：同样排在队列里，之后的任何改动都一定在它之后执行
   function loadHistory() {
+    return histEnqueue(hydrateHistory);
+  }
+  function hydrateHistory() {
     var raw = null;
-    try { raw = JSON.parse(localStorage.getItem(LS_HIST) || "[]"); state.storageOk = true; }
-    catch (e) { raw = []; state.storageOk = false; warn(t("历史记录读取失败，已重置为内存存储。")); }
-    if (!Array.isArray(raw)) raw = [];
-    state.history = raw.filter(function (h) { return h && h.run && Array.isArray(h.run.records) && (typeof h.savedAt === "number" || typeof h.savedAt === "string"); });
-    renderHistory();
+    try { raw = localStorage.getItem(LS_HIST); }
+    catch (e) {
+      state.storageOk = false;
+      commitHistory([]);
+      setHistWarn("历史记录无法保存到 localStorage（可能已满或被禁用），本次会话的历史仅保留在内存中。");
+      return;
+    }
+    state._histRaw = raw;
+    if (raw == null) { commitHistory([]); return; }
+    return decodeHistory(raw).then(function (res) {
+      if (!res.ok) { commitHistory([]); blockHistWrites(); return; }
+      commitHistory(res.entries.slice(0, HIST_MAX));
+    });
   }
   function histTimeText(savedAt) {
     return new Date(savedAt).toLocaleString(state.lang === "en" ? "en-GB" : "zh-CN", { hour12: false });
@@ -4455,17 +4674,82 @@
     return ((h.run.config && h.run.config.model) || t("未命名模型")) + " · " + (d.getMonth() + 1) + "/" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
   }
   function entryTitle(h) { return (h.name && String(h.name).trim()) || defaultHistName(h); }
-  function persistHistory() {
-    if (!state.storageOk) return;
-    try { localStorage.setItem(LS_HIST, JSON.stringify(state.history)); }
-    catch (e) {
-      state.storageOk = false;
-      warn(t("历史记录无法保存到 localStorage（可能已满或被禁用），本次会话的历史仅保留在内存中。"));
-    }
+
+  // ---- 写入 ----
+  function histCanWrite() { return !state.histBlocked && state.storageOk; }
+  function isQuotaErr(e) {
+    if (!e) return false;
+    var n = e.name || "", c = e.code;
+    return n === "QuotaExceededError" || n === "NS_ERROR_DOM_QUOTA_REACHED" || c === 22 || c === 1014;
   }
+  function readRawHist() {
+    try { return { ok: true, value: localStorage.getItem(LS_HIST) }; }
+    catch (e) { return { ok: false, value: null }; }
+  }
+  function histConflictWarn() {
+    setHistWarn("历史记录已在其他浏览器标签页被修改：为避免覆盖别人的改动，本次没有写入。请刷新页面后再保存；本次会话的改动仅保留在内存中。");
+  }
+  // 淘汰只按对象身份从内存里摘掉这些具体条目，不重排、不碰别的条目
+  function dropFromMemory(dropped) {
+    commitHistory(state.history.filter(function (h) { return dropped.indexOf(h) < 0; }));
+  }
+  // 写入内存里的完整历史（同一个 key、一次 setItem，原子替换）。
+  // allowEvict 只给“保存一次新测量”用：容量不足时逐条淘汰最旧的；改名 / 删除不做淘汰。
+  function writeHistory(allowEvict) {
+    if (!histCanWrite()) return Promise.resolve(false);
+    var base = state.history.slice(0, HIST_MAX);   // 顺序即插入顺序：新的在前，最旧的在末尾
+    var dropped = [];
+    var attempt = function () {
+      return encodeHistory(base).then(function (payload) {
+        // 压缩（异步）期间别的标签页可能改过：就在 setItem 之前比对，冲突则不写
+        var snap = readRawHist();
+        if (!snap.ok) throw new Error("localStorage unavailable");
+        if (snap.value !== state._histRaw) { histConflictWarn(); return false; }
+        try { localStorage.setItem(LS_HIST, payload); }
+        catch (e) {
+          // 容量不足：只有保存新测量时才淘汰最旧的（末尾）；最后一个都放不下就整体放弃
+          if (allowEvict && isQuotaErr(e) && base.length > 1) { dropped.push(base.pop()); return attempt(); }
+          throw e;
+        }
+        state._histRaw = payload;
+        if (dropped.length) {
+          dropFromMemory(dropped);
+          setHistWarn("历史记录已满：已自动移除最早的 {n} 条记录以保存最新记录。", { n: dropped.length });
+        } else {
+          setHistWarn(null);
+        }
+        return true;
+      });
+    };
+    return attempt().catch(function (e) {
+      // setItem 是原子的：失败时 localStorage 里旧的历史原封不动，内存里也不删
+      setHistWarn(isQuotaErr(e)
+        ? (allowEvict
+          ? "历史记录保存失败：浏览器存储空间不足。已有历史记录保持不变，最新记录仅保留在本次会话中，腾出空间后再次测量会自动重试。"
+          : "历史记录保存失败：浏览器存储空间不足。已有历史记录保持不变，本次会话的改动仅保留在内存中。")
+        : "历史记录无法保存到 localStorage（可能已满或被禁用），本次会话的历史仅保留在内存中。");
+      return false;
+    });
+  }
+  // 清空：只有真正删掉持久存储后才清内存；看不见的他人改动不覆盖
+  function clearHistoryStore() {
+    var snap = readRawHist();
+    if (!snap.ok) { setHistWarn("无法清除浏览器持久存储，历史记录未清空。"); return false; }
+    if (snap.value !== state._histRaw) { histConflictWarn(); return false; }
+    try { localStorage.removeItem(LS_HIST); }
+    catch (e) { setHistWarn("无法清除浏览器持久存储，历史记录未清空。"); return false; }
+    state._histRaw = null;
+    state.histBlocked = false;   // 用户已确认清空，解除“不可解析 → 禁写”
+    state.baselineId = ""; state.histSel = {};
+    setHistWarn(null);
+    commitHistory([]);
+    backToLive();
+    return true;
+  }
+
   function renderHistory() {
     var list = $("histList"); list.innerHTML = "";
-    if (!state.history.length) { list.appendChild(el("div", { "class": "wf-empty", text: t("暂无历史记录。完成一次测量后会自动保存（最多 10 条）。") })); }
+    if (!state.history.length) { list.appendChild(el("div", { "class": "wf-empty", text: t("暂无历史记录。完成一次测量后会自动保存（最多 50 条）。") })); }
     var baseSel = $("baselineSel"); var prevBase = state.baselineId;
     baseSel.innerHTML = ""; baseSel.appendChild(el("option", { value: "", text: t("不选择") }));
     state.history.forEach(function (h) {
@@ -4518,8 +4802,9 @@
       if (done) return; done = true;
       var v = input.value.trim().slice(0, 64);
       h.name = v && v !== defaultHistName(h) ? v : null;   // 与默认名一致时不存自定义名
-      persistHistory();
       renderHistory();
+      // 改名只改条目本身，不增不减：容量不足时直接报失败，不做淘汰
+      histEnqueue(function () { return writeHistory(false); });
     };
     input.addEventListener("keydown", function (e) {
       if (e.key === "Enter") { e.preventDefault(); commit(); }
@@ -4534,15 +4819,12 @@
     var ids = selectedHistIds();
     if (!ids.length) return;
     if (!confirm(t("确认删除选中的 {n} 条历史记录？此操作不可撤销。", { n: ids.length }))) return;
-    state.history = state.history.filter(function (h) { return ids.indexOf(h.id) < 0; });
     state.histSel = {};
-    if (ids.indexOf(state.baselineId) >= 0) {
-      state.baselineId = "";
-      hideCompare();
-    }
-    if (state.viewing && ids.indexOf(state.viewing.id) >= 0) { backToLive(); return; }
-    renderHistory();
-    persistHistory();
+    commitHistory(state.history.filter(function (h) { return ids.indexOf(h.id) < 0; }));
+    if (state.viewing && ids.indexOf(state.viewing.id) >= 0) backToLive();
+    else syncHistUi();
+    // 删除只会让内容变小：写入排队执行，不做淘汰
+    histEnqueue(function () { return writeHistory(false); });
   }
   // 历史区域整体折叠 / 展开（列表限高 5 条，多余部分滚动）
   function toggleHistSection() {
@@ -4840,8 +5122,10 @@
     $("btnDelSel").addEventListener("click", deleteSelectedHistory);
     $("btnClearHist").addEventListener("click", function () {
       if (!confirm(t("确认清空全部历史记录？"))) return;
-      state.history = []; try { localStorage.removeItem(LS_HIST); } catch (e) { warn(t("无法清除浏览器持久存储，本次会话历史已清空。")); }
-      state.baselineId = ""; state.histSel = {}; backToLive(); renderHistory();
+      // 已保存的历史读不出来时，删除是不可逆的破坏：必须再确认一次
+      if (state.histBlocked && !confirm(t("浏览器中已保存的历史记录无法解析，清空会永久删除它。仍要清空？"))) return;
+      // 排在队列里执行：进行中的写入先落地，再删 key；删不掉就不动内存
+      histEnqueue(clearHistoryStore);
     });
     // 整条标题栏都可点击展开 / 收起；标题栏内的控件（基线、清空、展开钮）自己处理点击
     $("btnHistToggle").addEventListener("click", toggleHistSection);
