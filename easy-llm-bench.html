@@ -420,7 +420,7 @@
         <div class="sec-head"><span class="sec-title">上下文长度档位</span><span class="sec-note" id="lenNote" aria-live="polite"></span></div>
         <div class="row-field">
           <textarea id="lengths" class="mono" rows="2" spellcheck="false" aria-label="上下文长度档位"
-                    title="逗号分隔，最多 16 档，每档 1K–256K；可写 2K / 1.5K 或直接写字符数（1K = 1024 字符，1M = 1024K）。&#10;Prefill 与 Decode 共用同一组档位：Prefill 每请求重新随机（尽量冷缓存）；Decode 用同规模随机上下文做前缀、指令在末尾，且同一类别里小档位就是大档位的字符前缀、同组请求复用同一份上下文，便于命中服务端前缀缓存。">2K,8K,32K</textarea>
+                    title="逗号分隔，最多 16 档，每档 1K–256K；可写 2K / 1.5K 或直接写字符数（1K = 1024 字符，1M = 1024K）。&#10;Prefill 与 Decode 共用同一组档位：Prefill 每档只发 1 条正式请求（c1，每请求重新随机以尽量保持冷缓存）；Decode 用同规模随机上下文做前缀、指令在末尾，且同一类别里小档位就是大档位的字符前缀、同组请求复用同一份上下文，便于命中服务端前缀缓存。">2K,8K,32K</textarea>
         </div>
       </div>
 
@@ -431,7 +431,7 @@
       </div>
 
       <div class="panel-sec">
-        <div class="sec-head"><span class="sec-title" title="temperature 固定 0（采样温度只会带来输出长度抖动）。&#10;每档每组只跑 1 轮，一轮 = 该档并发数条同时在飞的请求，样本数由并发档决定。&#10;预热默认「自动」：每并发档 1 轮最短档位 Decode + 全程 1 条最长档位 Prefill（c1），不计入统计。">请求参数</span></div>
+        <div class="sec-head"><span class="sec-title" title="temperature 固定 0（采样温度只会带来输出长度抖动）。&#10;Prefill 每档只发 1 条正式请求，固定 c1（与 Decode 的并发档无关）。&#10;Decode 每档每组跑 1 轮，一轮 = 该档并发数条同时在飞的请求，样本数由并发档决定。&#10;预热默认「自动」：Decode 每个实际运行的并发档 1 轮最短档位 + 全程 1 条最长可运行档位 Prefill（c1），不计入统计。">请求参数</span></div>
         <div class="grid-2">
           <div class="row-field" id="rowMaxPrefill">
             <label for="maxTokensPrefill">maxTokens · Prefill</label>
@@ -446,7 +446,7 @@
           <div class="row-field">
             <label for="concurrency">并发组</label>
             <input type="text" id="concurrency" class="mono" value="1" placeholder="1,2,4" autocomplete="off" spellcheck="false"
-                   title="逗号分隔，如 1,2,4。去重升序，每档 1–32，最多 8 档；并发档做最外层，先跑完一档再进下一档。每档每组一轮，一轮就是该档并发数条同时在飞的请求。" />
+                   title="逗号分隔，如 1,2,4。去重升序，每档 1–32，最多 8 档；只作用于 Decode：并发档做最外层，先跑完一档的全部 Decode 组别再进下一档。每档每组一轮，一轮就是该档并发数条同时在飞的请求。Prefill 每档固定只发 1 条（c1），与并发档无关；纯 Prefill 时此字段不生效。" />
           </div>
           <div class="row-field">
             <label for="timeout">超时（秒）</label>
@@ -455,8 +455,8 @@
           </div>
           <div class="row-field span2">
             <label for="warmupMode">预热</label>
-            <select id="warmupMode" title="自动（推荐）：每进入一个并发档，先用最短档位跑一轮短上下文 Decode（并发数 = 该档），再用单并发跑一条最大档位 Prefill（全程一次）。只热需要的东西——Decode 的前缀缓存按内容键控、CUDA graph 按 batch 桶在启动时捕获，Prefill 的缓存则是故意要冷的，不做每组预热。&#10;每组 1 条：每档每组正式轮之前各跑 1 条同形状预热（旧行为，代价最高）。&#10;预热请求一律不计入统计；失败只记警告，除非是连接 / 鉴权级错误。">
-              <option value="auto">自动（推荐）：每并发档 1 轮短 Decode + 1 条长 Prefill</option>
+            <select id="warmupMode" title="自动（推荐）：Decode 每个实际运行的并发档，在首个未跳过的 Decode 组之前，用最短档位跑一轮短上下文 Decode（并发数 = 该档）；Prefill 全程只在首个未跳过的 Prefill 组之前，用单并发跑一条最长可运行档位（c1；超限被跳过的档位不会为此多发请求）。只热需要的东西——Decode 的前缀缓存按内容键控、CUDA graph 按 batch 桶在启动时捕获，Prefill 的缓存则是故意要冷的，不做每组预热。&#10;每组 1 条：每档每组正式轮之前各跑 1 条同形状预热（旧行为，代价最高）。&#10;预热请求一律不计入统计；失败只记警告，除非是连接 / 鉴权级错误。">
+              <option value="auto">自动（推荐）：Decode 每个实际并发档 1 轮短 Decode + 全程 1 条长 Prefill</option>
               <option value="group">每组 1 条：该组正式轮之前预热 1 条</option>
               <option value="off">关闭</option>
             </select>
@@ -503,7 +503,7 @@
     <div class="field f-ctx">
       <label for="maxContext">上下文上限</label>
       <input type="text" id="maxContext" class="mono" value="" placeholder="如 400K" autocomplete="off" spellcheck="false"
-             title="模型服务的上下文窗口（tokens），支持 400K / 1M，与上下文档位同单位；留空不限制。&#10;超预算判定：并发数 ×（该档上下文 + 该模式 maxTokens）&gt; 上限。&#10;超出的组默认跳过，可勾选右侧「强制运行」照跑。" />
+             title="模型服务的上下文窗口（tokens），支持 400K / 1M，与上下文档位同单位；留空不限制。&#10;超预算判定：Decode 为 并发数 ×（该档上下文 + maxTokens），Prefill 固定为 1 ×（该档上下文 + maxTokens），超过上限即超预算。&#10;超出的组默认跳过，可勾选右侧「强制运行」照跑。" />
     </div>
     <label class="chk f-force" title="并发 ×（上下文 + maxTokens）超过上限的组默认跳过；勾选后照跑"><input type="checkbox" id="forceOverLimit" /> 强制运行</label>
     <div class="field f-model">
@@ -913,35 +913,52 @@
       }
     }
     if (!base.length) throw new Error('计划为空：检查 lengths / categories');
-    // 并发档做最外层：先跑完一档并发的全部组别，再进入下一档
-    const levels = parseConcurrencyLevels(
-      cfg.concurrencyLevels !== undefined && cfg.concurrencyLevels !== null
-        ? cfg.concurrencyLevels
-        : cfg.concurrency
-    );
+    // 并发档只作用于 Decode：纯 Prefill 固定 c1，不需要也不校验并发档。
+    const decodeOn = modes.indexOf('decode') >= 0;
+    const levels = decodeOn
+      ? parseConcurrencyLevels(
+          cfg.concurrencyLevels !== undefined && cfg.concurrencyLevels !== null
+            ? cfg.concurrencyLevels
+            : cfg.concurrency
+        )
+      : [1];
     const limit = parseContextLimit(cfg.maxContextTokens);
     const plan = [];
-    for (const c of levels) {
-      for (const b of base) {
-        const mt = maxTokensForMode(cfg, b.mode);
-        const bud = contextBudget(b.mode, b.inputChars, mt, c, limit);
-        plan.push(
-          Object.assign({}, b, {
-            id: levels.length > 1 ? b.id + '#c' + c : b.id,
-            baseId: b.id,
-            concurrency: c,
-            maxTokens: mt,
-            perRequestTokens: bud.perRequest,
-            tokensNeeded: bud.tokensNeeded,
-            contextLimit: bud.limit,
-            overLimit: bud.overLimit,
-            overReason: bud.overLimit
-              ? '并发 ' + c + ' ×（输入 ' + fmtCtx(b.inputChars) + ' + 输出 ' + mt + '）= ' +
-                fmtCtx(bud.tokensNeeded) + ' > 上限 ' + fmtCtx(bud.limit)
-              : null,
-          })
-        );
-      }
+    const pushGroup = (b, c) => {
+      const mt = maxTokensForMode(cfg, b.mode);
+      const bud = contextBudget(b.mode, b.inputChars, mt, c, limit);
+      plan.push(
+        Object.assign({}, b, {
+          id: levels.length > 1 ? b.id + '#c' + c : b.id,
+          baseId: b.id,
+          concurrency: c,
+          maxTokens: mt,
+          perRequestTokens: bud.perRequest,
+          tokensNeeded: bud.tokensNeeded,
+          contextLimit: bud.limit,
+          // 正式请求数在建组时就定死（执行侧直接读该值，不再二次推算）：
+          // Prefill 每档固定 1 条（c1）；Decode = rounds × 并发档（rounds 模式）或 repeats。
+          planned: b.mode === 'prefill' ? 1 : cfg.rounds ? cfg.rounds * c : cfg.repeats || 1,
+          overLimit: bud.overLimit,
+          overReason: bud.overLimit
+            ? '并发 ' + c + ' ×（输入 ' + fmtCtx(b.inputChars) + ' + 输出 ' + mt + '）= ' +
+              fmtCtx(bud.tokensNeeded) + ' > 上限 ' + fmtCtx(bud.limit)
+            : null,
+        })
+      );
+    };
+    // Prefill：每个上下文档位固定 1 组、1 条正式请求（c1），不受并发档 / rounds / repeats 影响，
+    // 且全部排在 Decode 之前，避免高并发档放大 Prefill 的预算与排队。
+    // 档位按数值去重（重复档位只建 1 组；Decode 侧的档位处理保持原样）。
+    const seenPrefillLen = new Set();
+    for (const b of base) {
+      if (b.mode !== 'prefill' || seenPrefillLen.has(b.inputChars)) continue;
+      seenPrefillLen.add(b.inputChars);
+      pushGroup(b, 1);
+    }
+    // Decode：并发档做最外层，先跑完一档并发的全部 Decode 组别，再进入下一档。
+    if (decodeOn) {
+      for (const c of levels) for (const b of base) if (b.mode === 'decode') pushGroup(b, c);
     }
     return plan;
   }
@@ -1010,13 +1027,21 @@
     cfg.repeats = requireInt('repeats', cfg.repeats, 1, 1, 100);
     // rounds 模式：每档每组跑 rounds 轮，每轮并发数 = 该档并发（正式样本数 = rounds × 并发档）
     cfg.rounds = cfg.rounds === undefined || cfg.rounds === null ? null : requireInt('rounds', cfg.rounds, 1, 1, 20);
-    cfg.concurrencyLevels = parseConcurrencyLevels(
-      cfg.concurrencyLevels !== undefined && cfg.concurrencyLevels !== null
-        ? cfg.concurrencyLevels
-        : cfg.concurrency
-    );
-    // 兼容旧字段：单档时 concurrency 即该档，多档时取最大值（告警、历史展示用）
-    cfg.concurrency = cfg.concurrencyLevels[cfg.concurrencyLevels.length - 1];
+    // 并发档只作用于 Decode：纯 Prefill 固定 c1，不解析也不校验并发字段（避免无关校验卡住），
+    // 同时记下有效档位 [1]，历史里不会出现从未执行的并发档。
+    const decodeOn = cfg.modes.indexOf('decode') >= 0;
+    if (decodeOn) {
+      cfg.concurrencyLevels = parseConcurrencyLevels(
+        cfg.concurrencyLevels !== undefined && cfg.concurrencyLevels !== null
+          ? cfg.concurrencyLevels
+          : cfg.concurrency
+      );
+      // 兼容旧字段：单档时 concurrency 即该档，多档时取最大值（告警、历史展示用）
+      cfg.concurrency = cfg.concurrencyLevels[cfg.concurrencyLevels.length - 1];
+    } else {
+      cfg.concurrencyLevels = [1];
+      cfg.concurrency = 1;
+    }
     cfg.warmups = requireInt('warmups', cfg.warmups, 1, 0, 20);
     // 预热策略：auto = 每个并发档一轮短上下文 Decode（并发数 = 该档）+ 全程一条长上下文 Prefill（c1）；
     // group = 每组正式轮前 warmups 条（旧行为）；off = 不预热。
@@ -2041,7 +2066,7 @@
         overLimit: !!g.overLimit,
         overReason: g.overReason || null,
         skipReason: null,
-        planned: cfg.rounds ? cfg.rounds * (g.concurrency || 1) : cfg.repeats,
+        planned: g.planned != null ? g.planned : 1,
         status: 'pending',
         startedAtMs: null,
         endedAtMs: null,
@@ -2189,16 +2214,27 @@
       return decodePromptCached(group);
     };
 
-    // 预热（warmupMode='auto'）：只热真正需要预热的东西。
+    // 预热（warmupMode='auto'）：只热真正需要预热的东西，两种预热条件按模式 / 实际运行组分开判断。
     // decode 的前缀缓存按内容键控（vLLM 块哈希链 / SGLang radix tree），CUDA graph 只在 decode
-    // 且按启动时捕获的 batch 桶生效，所以每个并发档用最短档位跑一轮短上下文 Decode（并发数 = 该档），
-    // 顺带把同类别更长档位的公共前缀也写进缓存；prefill 走 eager、缓存是故意要冷的，
-    // 全程只需一条最大档位的长 Prefill（单并发）来热连接与首个请求路径。
+    // 且按启动时捕获的 batch 桶生效，所以每个「实际运行的 Decode 并发档」在首个未跳过的 Decode 组之前
+    // 用最短档位跑一轮短上下文 Decode（并发数 = 该档），顺带把同类别更长档位的公共前缀也写进缓存；
+    // prefill 走 eager、缓存是故意要冷的，全程只需一条最长档位的长 Prefill（固定 c1）来热连接与首个请求路径。
+    // 档位口径：勾选跳过时取「实际会跑的最长 Prefill 档」，不会在被跳过的档位上白跑一条；
+    // 强制运行时所有组都会跑，取配置里的最长档。Decode 仍取最短档（预算随档位单调增长，两者等价）。
     const warmLens = cfg.lengths && cfg.lengths.length ? cfg.lengths : [2048];
     const warmShortLen = Math.min.apply(null, warmLens);
-    const warmLongLen = Math.max.apply(null, warmLens);
+    const longestRunnablePrefillLen = () => {
+      const configured = Math.max.apply(null, warmLens);
+      if (!cfg.skipOverLimit) return configured;
+      let best = 0;
+      for (const g of runObj.groups) {
+        if (g.mode === 'prefill' && !g.overLimit && (g.inputChars || 0) > best) best = g.inputChars || 0;
+      }
+      return best || configured;
+    };
     let warmFatal = null;
     let prefillLongWarmed = false;
+    const warmedDecodeLevels = new Set();
 
     const warmRound = async (label, mode, inputChars, category, n, level) => {
       const fake = { id: 'warmup#' + mode, mode: mode, category: category, inputChars: inputChars };
@@ -2234,21 +2270,19 @@
       else if (runObj.warnings.indexOf(msg + '，已继续正式测量') < 0) runObj.warnings.push(msg + '，已继续正式测量');
     };
 
-    const warmupLevel = async (level) => {
-      if (cfg.modes.indexOf('decode') >= 0) {
-        setPhase('预热：并发 ' + level + ' · 短上下文 Decode（' + fmtCtx(warmShortLen) + '）');
-        await warmRound('并发 ' + level + ' 短上下文 Decode', 'decode', warmShortLen, cfg.categories[0], level, level);
-      }
-      if (stopped || warmFatal) return;
-      if (cfg.modes.indexOf('prefill') >= 0 && !prefillLongWarmed) {
-        prefillLongWarmed = true;
-        setPhase('预热：长上下文 Prefill（' + fmtCtx(warmLongLen) + ' · c1）');
-        await warmRound('长上下文 Prefill c1', 'prefill', warmLongLen, null, 1, level);
-      }
+    // Decode 每档预热：只由实际运行的 Decode 组触发，不会因为 Prefill 处在 c1 而凭空多出一轮 Decode 预热。
+    const warmDecodeLevel = async (level) => {
+      setPhase('预热：并发 ' + level + ' · 短上下文 Decode（' + fmtCtx(warmShortLen) + '）');
+      await warmRound('并发 ' + level + ' 短上下文 Decode', 'decode', warmShortLen, cfg.categories[0], level, level);
+    };
+    // Prefill 全程只预热一条最长可运行档位（固定 c1，计入 c1 的预热时长）。
+    const warmPrefillOnce = async () => {
+      const len = longestRunnablePrefillLen();
+      setPhase('预热：长上下文 Prefill（' + fmtCtx(len) + ' · c1）');
+      await warmRound('长上下文 Prefill c1', 'prefill', len, null, 1, 1);
     };
 
     const skippedOverLimit = [];
-    let warmedLevel = null;
     // 逐组顺序执行
     for (const group of runObj.groups) {
       if (stopped) {
@@ -2269,17 +2303,22 @@
         emit('group-end', { group });
         continue;
       }
-      // 进入新并发档：先做该档的 auto 预热（跳过组不触发，避免白跑）
-      if (cfg.warmupMode === 'auto' && group.concurrency !== warmedLevel) {
-        warmedLevel = group.concurrency;
-        await warmupLevel(group.concurrency);
+      // auto 预热：跳过组不触发（避免白跑），各自在首个未跳过组之前跑一次
+      if (cfg.warmupMode === 'auto' && group.mode === 'decode' && !warmedDecodeLevels.has(group.concurrency)) {
+        warmedDecodeLevels.add(group.concurrency);
+        await warmDecodeLevel(group.concurrency);
+        if (warmFatal) return failRun(warmFatal);
+        if (stopped) { finalizeStoppedGroup(group); continue; }
+      }
+      if (cfg.warmupMode === 'auto' && group.mode === 'prefill' && !prefillLongWarmed) {
+        prefillLongWarmed = true;
+        await warmPrefillOnce();
         if (warmFatal) return failRun(warmFatal);
         if (stopped) { finalizeStoppedGroup(group); continue; }
       }
       group.status = 'running';
-      // rounds 模式：每档每组 rounds 轮，每轮并发数 = 该档并发，因此样本数 = rounds × 并发档
-      const cellCount = cfg.rounds ? cfg.rounds * group.concurrency : cfg.repeats;
-      group.planned = cellCount;   // 与建组时的预估一致（rounds 模式下 = rounds × 并发档）
+      // 正式请求数在建组时已定死，直接沿用（Prefill = 1；Decode = rounds × 并发档 或 repeats）
+      const cellCount = group.planned;
       if (!cfg.rounds && group.concurrency > cfg.repeats) {
         const w =
           '并发档 ' + group.concurrency + ' 大于该组样本数 ' + cfg.repeats +
@@ -2488,14 +2527,14 @@
   /* 英文目录：key 就是界面里的中文原文（含 {占位符}），value 是英文；缺 key 时原样显示中文。
      静态文案与 JS 文案共用同一份目录。类别 prompt 不翻译，保证两种语言测的是同一批请求。 */
   window.LLMBENCH_I18N = {
-    " + 1 条最长档位 Prefill（c1）": " + 1 longest context level Prefill request (c1)",
+    " + 全程 1 条最长可运行档位 Prefill（c1）": " + 1 longest runnable-level Prefill request overall (c1)",
     " · {n} 组{conc} · 成功 {ok}/{total} · 「查看」载入快照": " · {n} groups{conc} · success {ok}/{total} · \"View\" loads the snapshot",
     " · 双击可改名": " · double-click to rename",
     " · 失败 {n}": " · Failed {n}",
     " · 已选 {n} 条": " · {n} selected",
     " · 并发 {lv}": " · concurrency {lv}",
     " · 进行中 {n}": " · {n} in progress",
-    " 上限 {lim}：<b>{over} 个组将因“并发 ×（上下文 + maxTokens）> 上限”跳过<\/b>。": " context limit {lim}: <b>{over} groups will be skipped because concurrency × (context + maxTokens) > limit<\/b>.",
+    " 上限 {lim}：<b>{over} 个组将因“并发 ×（上下文 + maxTokens）> 上限”跳过<\/b>（跳过组不发请求）。": " context limit {lim}: <b>{over} groups will be skipped because concurrency × (context + maxTokens) > limit<\/b> (skipped groups send no requests).",
     " 上限 {lim}：已勾选强制运行，{over} 个超限组仍会执行。": " context limit {lim}: Force run is checked, so {over} over-limit group(s) will still run.",
     " 基线": " Baseline",
     " 等": " etc",
@@ -2512,7 +2551,7 @@
     "categories 不同": "categories differ",
     "endpoint 不同": "endpoint differs",
     "lengths 不同": "lengths differ",
-    "temperature 固定 0（采样温度只会带来输出长度抖动）。\n每档每组只跑 1 轮，一轮 = 该档并发数条同时在飞的请求，样本数由并发档决定。\n预热默认「自动」：每并发档 1 轮最短档位 Decode + 全程 1 条最长档位 Prefill（c1），不计入统计。": "temperature is fixed at 0 (sampling temperature only adds noise to output length).\nEach group at each level runs just 1 round; one round = as many in-flight requests as that level's concurrency, so the sample count is set by the concurrency level.\nWarm-up defaults to Auto: 1 round of the shortest context level's Decode per concurrency level, plus 1 longest-context-level Prefill request (c1) overall, neither counted in the statistics.",
+    "temperature 固定 0（采样温度只会带来输出长度抖动）。\nPrefill 每档只发 1 条正式请求，固定 c1（与 Decode 的并发档无关）。\nDecode 每档每组跑 1 轮，一轮 = 该档并发数条同时在飞的请求，样本数由并发档决定。\n预热默认「自动」：Decode 每个实际运行的并发档 1 轮最短档位 + 全程 1 条最长可运行档位 Prefill（c1），不计入统计。": "temperature is fixed at 0 (sampling temperature only adds noise to output length).\nPrefill sends exactly 1 formal request per level, always at c1 (independent of the Decode concurrency levels).\nDecode runs 1 round per group per level; one round = as many in-flight requests as that level's concurrency, so the sample count is set by the concurrency level.\nWarm-up defaults to Auto: 1 round of the shortest context level's Decode for each concurrency level that actually runs, plus 1 longest runnable-level Prefill request (c1) overall, neither counted in the statistics.",
     "usage 统计": "usage statistics",
     "usage：": "usage: ",
     "{ctx} · {m}{c}（{dir}）": "{ctx} · {m}{c} ({dir})",
@@ -2529,7 +2568,7 @@
     "不能为空。": "Must not be empty.",
     "不选择": "None",
     "两次运行没有可匹配的分组（上下文档位、Decode 类别或并发档不一致），仅展示参数差异。": "The two runs have no matching groups (context levels, Decode categories, or concurrency levels differ); only parameter differences are shown.",
-    "两项可同时勾选、在同一次运行中一起测量：Prefill 测首字延迟（TTFT），Decode 在同等规模的随机上下文后追加类别指令测生成速度。上下文档位两边共用，每档每组只跑一轮（并发数即样本数），temperature 固定 0。": "Prefill and Decode can both be checked and measured together in one run: Prefill measures time to first token (TTFT); Decode appends a category instruction after a same-size random context and measures generation speed. Both share the same context levels, each group runs one round per level (the concurrency level is the sample count), and temperature is fixed at 0.",
+    "两项可同时勾选、在同一次运行中一起测量：Prefill 测首字延迟（TTFT），每档只发 1 条、固定 c1；Decode 在同等规模的随机上下文后追加类别指令测生成速度，每档每组跑一轮（并发数即样本数）。上下文档位两边共用，temperature 固定 0。": "Prefill and Decode can both be checked and measured together in one run: Prefill measures time to first token (TTFT) with exactly 1 request per level at c1; Decode appends a category instruction after a same-size random context and measures generation speed, running one round per group per level (the concurrency level is the sample count). Both share the same context levels, and temperature is fixed at 0.",
     "中文": "中文",
     "中等复杂度代码任务，输出结构化程度高；已要求不要思考": "A medium-complexity coding task with highly structured output; thinking was requested to be disabled",
     "代码生成": "Code generation",
@@ -2595,7 +2634,7 @@
     "并发档不一致（基线 {b} ／ 当前 {a}），按相同并发档配对。": "Concurrency levels differ (baseline {b} / current {a}); paired by matching concurrency levels.",
     "并发档位含非法值：{list}（每档需为 1..32 的整数）": "Concurrency levels contain invalid values: {list} (each level must be an integer from 1 to 32)",
     "并发档位最多 8 档（当前 {n} 档）": "At most 8 concurrency levels (currently {n})",
-    "并发档做最外层：先跑完一档并发的全部组别。": " Concurrency levels form the outermost loop: all groups at one concurrency level run first.",
+    "并发档只作用于 Decode：先跑完一档并发的全部 Decode 组别。": " Concurrency levels apply to Decode only: all Decode groups at one concurrency level run first.",
     "并发档：{b} → {a}": "Concurrency level: {b} → {a}",
     "并发组": "Concurrency levels",
     "开始测量": "Start measurement",
@@ -2641,8 +2680,8 @@
     "检测到隐藏推理 token：无法对齐生成窗口，Decode 速度与 TPOT 留空；端到端速率仍可查看。": "Hidden reasoning tokens detected: cannot align the generation window, Decode speed and TPOT left blank; end-to-end rate still available.",
     "模型": "Model",
     "模型 ID。点右侧箭头可展开 /models 返回的列表，也可直接手动输入。": "Model ID. Click the arrow on the right to expand the list returned by /models, or type it in manually.",
-    "模型服务的上下文窗口（tokens），支持 400K / 1M，与上下文档位同单位；留空不限制。\n超预算判定：并发数 ×（该档上下文 + 该模式 maxTokens）> 上限。\n超出的组默认跳过，可勾选右侧「强制运行」照跑。": "The model service's context window (tokens); 400K / 1M are supported, in the same unit as the context levels. Leave empty for no limit.\nOver-budget test: concurrency x (the level's context + the mode's maxTokens) > limit.\nGroups over the limit are skipped by default; check Force run on the right to run them anyway.",
-    "每档每组一轮，样本数 = 并发数；单路与总吞吐同分母（忙碌时间 = Σ活跃窗口 ÷ 并发数），故 c1 时两者相等；悬停单元格看 TTFT / 单路 / 总吞吐 / 成功数": "One round per group per level, sample count = concurrency; per-request and aggregate throughput share the same denominator (busy time = Σ active windows ÷ concurrency), so they are equal at c1; hover a cell to see TTFT / per-request / aggregate / successes",
+    "模型服务的上下文窗口（tokens），支持 400K / 1M，与上下文档位同单位；留空不限制。\n超预算判定：Decode 为 并发数 ×（该档上下文 + maxTokens），Prefill 固定为 1 ×（该档上下文 + maxTokens），超过上限即超预算。\n超出的组默认跳过，可勾选右侧「强制运行」照跑。": "The model service's context window (tokens); 400K / 1M are supported, in the same unit as the context levels. Leave empty for no limit.\nOver-budget test: concurrency x (the level's context + maxTokens) for Decode, always 1 x (the level's context + maxTokens) for Prefill; over the limit means over budget.\nGroups over the limit are skipped by default; check Force run on the right to run them anyway.",
+    "Decode 每档每组一轮，样本数 = 并发数（Prefill 每档仅 1 条，固定 c1）；单路与总吞吐同分母（忙碌时间 = Σ活跃窗口 ÷ 并发数），故 c1 时两者相等；悬停单元格看 TTFT / 单路 / 总吞吐 / 成功数": "Decode runs one round per group per level, sample count = concurrency (Prefill runs just 1 request per level at c1); per-request and aggregate throughput share the same denominator (busy time = Σ active windows ÷ concurrency), so they are equal at c1; hover a cell to see TTFT / per-request / aggregate / successes",
     "每类请求 = 随机上下文前缀（用上面的档位）+ 类别指令（深度思考要求先思考，其余要求不要思考）。\n同一类别各档位共用一条随机文本、小档位是大档位的前缀，同组请求复用同一 prompt，跨档位、跨并发都能命中前缀缓存。\n指令只是提示词层面约束，推理模型仍可能产生隐藏思考；服务端的显式 thinking 开关本页面不会发送。\n悬停单个类别可看该类别的说明。": "Each request type = a random context prefix (using the levels above) + a category instruction (Deep thinking asks the model to think first; the others ask it not to think).\nAll context levels within a category share one random text, with smaller levels being prefixes of larger ones; requests in the same group reuse the same prompt, so prefix cache hits occur across context levels and concurrency levels.\nInstructions are only prompt-level constraints; reasoning models may still produce hidden thinking. The server's explicit thinking switch is never sent by this page.\nHover a category to see its description.",
     "每组 1 条：该组正式轮之前预热 1 条": "1 per group: warm up 1 request before the group's formal round",
     "没有匹配「{q}」的模型；已输入的 ID 仍会直接用于请求。": "No models match \"{q}\"; the ID you typed will still be used directly in requests.",
@@ -2667,8 +2706,8 @@
     "组": "Group",
     "结构化输出": "Structured output",
     "自动（推荐）": "Auto (recommended)",
-    "自动（推荐）：每并发档 1 轮短 Decode + 1 条长 Prefill": "Auto (recommended): 1 short Decode round + 1 long Prefill per concurrency level",
-    "自动（推荐）：每进入一个并发档，先用最短档位跑一轮短上下文 Decode（并发数 = 该档），再用单并发跑一条最大档位 Prefill（全程一次）。只热需要的东西——Decode 的前缀缓存按内容键控、CUDA graph 按 batch 桶在启动时捕获，Prefill 的缓存则是故意要冷的，不做每组预热。\n每组 1 条：每档每组正式轮之前各跑 1 条同形状预热（旧行为，代价最高）。\n预热请求一律不计入统计；失败只记警告，除非是连接 / 鉴权级错误。": "Auto (recommended): for each concurrency level, first run one short-context Decode round at the shortest context level (concurrency = that level), then run one max-context-level Prefill at single concurrency (once overall). Warm only what is needed — Decode's prefix cache is keyed by content and CUDA graphs are captured at startup per batch bucket, while Prefill's cache is intentionally kept cold, with no per-group warm-up.\n1 per group: run 1 same-shape warm-up before the formal round of each group at each level (legacy behavior, highest cost).\nWarm-up requests are never counted in statistics; failures only log a warning, unless they are connection / auth-level errors.",
+    "自动（推荐）：Decode 每个实际并发档 1 轮短 Decode + 全程 1 条长 Prefill": "Auto (recommended): 1 short Decode round per concurrency level that runs + 1 long Prefill overall",
+    "自动（推荐）：Decode 每个实际运行的并发档，在首个未跳过的 Decode 组之前，用最短档位跑一轮短上下文 Decode（并发数 = 该档）；Prefill 全程只在首个未跳过的 Prefill 组之前，用单并发跑一条最长可运行档位（c1；超限被跳过的档位不会为此多发请求）。只热需要的东西——Decode 的前缀缓存按内容键控、CUDA graph 按 batch 桶在启动时捕获，Prefill 的缓存则是故意要冷的，不做每组预热。\n每组 1 条：每档每组正式轮之前各跑 1 条同形状预热（旧行为，代价最高）。\n预热请求一律不计入统计；失败只记警告，除非是连接 / 鉴权级错误。": "Auto (recommended): for each concurrency level that actually runs Decode, one short-context Decode round at the shortest context level (concurrency = that level) before its first non-skipped Decode group; for Prefill, one longest runnable-level request at single concurrency (c1) before its first non-skipped Prefill group (skipped over-limit levels never cost a warm-up request). Warm only what is needed — Decode's prefix cache is keyed by content and CUDA graphs are captured at startup per batch bucket, while Prefill's cache is intentionally kept cold, with no per-group warm-up.\n1 per group: run 1 same-shape warm-up before the formal round of each group at each level (legacy behavior, highest cost).\nWarm-up requests are never counted in statistics; failures only log a warning, unless they are connection / auth-level errors.",
     "自动：正式测试前做一次兼容探测，服务端明确不支持时自动降级。没有 usage 就不估算 token，相关指标显示“—”。": "Auto: runs one compatibility probe before the formal test and degrades automatically if the server clearly doesn't support it. Without usage, tokens are not estimated and the related metrics show \"—\".",
     "自定义 Prompt 不同": "Custom prompt differs",
     "自定义名称 · ": "Custom name · ",
@@ -2695,8 +2734,8 @@
     "连接失败": "Connection failed",
     "连接成功，但服务返回 0 个模型（请确认地址是否为 /v1，以及模型服务是否正常）。": "Connected, but the service returned 0 models (check that the address ends in /v1 and that the model service is healthy).",
     "选择记录：{name}": "Select record: {name}",
-    "逗号分隔，如 1,2,4。去重升序，每档 1–32，最多 8 档；并发档做最外层，先跑完一档再进下一档。每档每组一轮，一轮就是该档并发数条同时在飞的请求。": "Comma-separated, e.g. 1,2,4. Deduplicated and sorted ascending, 1-32 per level, up to 8 levels. Concurrency levels form the outermost loop: one level finishes before the next starts. Each group runs one round per level, and a round is as many in-flight requests as that level's concurrency.",
-    "逗号分隔，最多 16 档，每档 1K–256K；可写 2K / 1.5K 或直接写字符数（1K = 1024 字符，1M = 1024K）。\nPrefill 与 Decode 共用同一组档位：Prefill 每请求重新随机（尽量冷缓存）；Decode 用同规模随机上下文做前缀、指令在末尾，且同一类别里小档位就是大档位的字符前缀、同组请求复用同一份上下文，便于命中服务端前缀缓存。": "Comma-separated, up to 16 levels, each 1K–256K; you can write 2K / 1.5K or a plain character count (1K = 1024 characters, 1M = 1024K).\nPrefill and Decode share the same set of levels: Prefill re-randomizes per request (keeping the cache as cold as possible); Decode uses a same-size random context as a prefix with the instruction at the end, and within a category smaller levels are character prefixes of larger ones, with requests in the same group reusing the same context to favor server-side prefix cache hits.",
+    "逗号分隔，如 1,2,4。去重升序，每档 1–32，最多 8 档；只作用于 Decode：并发档做最外层，先跑完一档的全部 Decode 组别再进下一档。每档每组一轮，一轮就是该档并发数条同时在飞的请求。Prefill 每档固定只发 1 条（c1），与并发档无关；纯 Prefill 时此字段不生效。": "Comma-separated, e.g. 1,2,4. Deduplicated and sorted ascending, 1-32 per level, up to 8 levels. Applies to Decode only: concurrency levels form the outermost loop, and all Decode groups at one level finish before the next level starts. Each group runs one round per level, and a round is as many in-flight requests as that level's concurrency. Prefill always sends exactly 1 request per level (c1), independent of these levels; with Prefill only, this field has no effect.",
+    "逗号分隔，最多 16 档，每档 1K–256K；可写 2K / 1.5K 或直接写字符数（1K = 1024 字符，1M = 1024K）。\nPrefill 与 Decode 共用同一组档位：Prefill 每档只发 1 条正式请求（c1，每请求重新随机以尽量保持冷缓存）；Decode 用同规模随机上下文做前缀、指令在末尾，且同一类别里小档位就是大档位的字符前缀、同组请求复用同一份上下文，便于命中服务端前缀缓存。": "Comma-separated, up to 16 levels, each 1K–256K; you can write 2K / 1.5K or a plain character count (1K = 1024 characters, 1M = 1024K).\nPrefill and Decode share the same set of levels: Prefill sends exactly 1 formal request per level (c1, re-randomized per request to keep the cache cold); Decode uses a same-size random context as a prefix with the instruction at the end, and within a category smaller levels are character prefixes of larger ones, with requests in the same group reusing the same context to favor server-side prefix cache hits.",
     "速度 tok/s 均值": "Speed tok/s mean",
     "部分响应缺少完整 usage：token 速度与吞吐显示为 —，可查看请求的字符速率。": "Some responses lack complete usage: token speed and throughput show as —; the character rate of the request is available.",
     "部分结果": "Partial results",
@@ -2708,7 +2747,11 @@
     "需先获取模型": "Fetch models first",
     "需在 {min}–{max} 之间。": "Must be between {min} and {max}.",
     "预热": "Warm-up",
-    "预计正式请求 {reqs} 条 = 组别 {groups} × 各并发档一轮（{lv} = {sum} 条/组）": "Estimated formal requests: {reqs} = groups {groups} × one round per concurrency level ({lv} = {sum} requests/group)",
+    "预计正式请求 {reqs} 条：": "Estimated formal requests ({reqs}): ",
+    "Prefill {n} 条（每档 1 条，固定 c1）": "Prefill {n} request(s) (1 per level, always c1)",
+    "Decode {n} 条（并发档：{lv}）": "Decode {n} request(s) (concurrency levels: {lv})",
+    "{mode} 0 条（全部超限跳过）": "{mode} 0 request(s) (all skipped, over the context limit)",
+    "；自动预热 {n} 条，不计入统计。": "; automatic warm-up {n} request(s), excluded from statistics.",
     "首字延迟 TTFT": "Time to first token TTFT",
     "默认名称（模型名 + 时间）· ": "Default name (model name + time) · ",
     "（其中超限跳过 {n}）": ", of which {n} skipped",
@@ -2722,7 +2765,7 @@
     "；": "; ",
     "；未启用预热。": "; warm-up disabled.",
     "；预热 {n} 条（每组正式轮之前 1 条，不计入统计）。": "; warm-up {n} requests (1 before each group's formal round, excluded from statistics).",
-    "；预热 {n} 条（自动：每并发档 1 轮最短档位 Decode{pre}，不计入统计）。": "; warm-up {n} requests (automatic: 1 round of the shortest context level Decode per concurrency level{pre}, excluded from statistics)."
+    "；预热 {n} 条（自动：Decode 每个实际运行的并发档 1 轮最短档位{pre}，不计入统计）。": "; warm-up {n} requests (automatic: 1 round of the shortest context level for each concurrency level that runs Decode{pre}, excluded from statistics)."
   };
 </script>
 <script id="bench-app">
@@ -2741,7 +2784,7 @@
   ];
 
   var MODE_LABEL = { prefill: "Prefill", decode: "Decode" };
-  var MODE_HINT = "两项可同时勾选、在同一次运行中一起测量：Prefill 测首字延迟（TTFT），Decode 在同等规模的随机上下文后追加类别指令测生成速度。上下文档位两边共用，每档每组只跑一轮（并发数即样本数），temperature 固定 0。";;
+  var MODE_HINT = "两项可同时勾选、在同一次运行中一起测量：Prefill 测首字延迟（TTFT），每档只发 1 条、固定 c1；Decode 在同等规模的随机上下文后追加类别指令测生成速度，每档每组跑一轮（并发数即样本数）。上下文档位两边共用，temperature 固定 0。";;
 
   var LS_HIST = "llm-bench-history-v1";
   var LS_CFG = "llm-bench-config-v1";
@@ -3042,7 +3085,8 @@
     lengths = pl.values;
     if (pl.error) errs.push(pl.error);
     if (modes.indexOf("decode") >= 0 && !selectedCats().length) errs.push(t("勾选 Decode 时请至少选择一个任务类别。"));
-    var conc = parseConcurrencyField();
+    // 并发档只作用于 Decode；纯 Prefill 固定 c1，根本不解析这个无关字段（也不会因它禁用而报错）
+    var conc = modes.indexOf("decode") >= 0 ? parseConcurrencyField() : { levels: [1], error: null };
     if (conc.error) errs.push(conc.error);
     if (modes.indexOf("prefill") >= 0) numField(errs, "maxTokensPrefill", 1, 32768, "maxTokens · Prefill", true);
     if (modes.indexOf("decode") >= 0) numField(errs, "maxTokensDecode", 1, 32768, "maxTokens · Decode", true);
@@ -3085,58 +3129,90 @@
     catch (e) { return 0; }
   }
 
+  // 计划提示的唯一口径：正式条数、跳过组数、预热条数全部来自同一次 B.createPlan，
+  // 避免这里和执行侧各自乘一遍并发档而漂移。
   function updatePlanNote(levels, lengths, ctxLimit) {
     var note = $("planNote"); if (!note) return;
-    if (!levels) levels = parseConcurrencyField().levels;
-    var lv = (levels && levels.length) ? levels : [1];
-    if (!lengths || !lengths.length) lengths = parseLengths($("lengths").value);
     var modes = checkedModes();
-    var nLen = lengths.length || 1;
-    var groups = (modes.indexOf("prefill") >= 0 ? nLen : 0) + (modes.indexOf("decode") >= 0 ? nLen * selectedCats().length : 0);
-    var sumC = lv.reduce(function (a, b) { return a + b; }, 0);
-    var reqs = groups * sumC;
-    var txt = t("预计正式请求 {reqs} 条 = 组别 {groups} × 各并发档一轮（{lv} = {sum} 条/组）",
-      { reqs: reqs, groups: groups, lv: lv.join(" + "), sum: sumC });
+    var hasDec = modes.indexOf("decode") >= 0, hasPre = modes.indexOf("prefill") >= 0;
+    var force = !!($("forceOverLimit") && $("forceOverLimit").checked);
+    // 并发档只作用于 Decode；纯 Prefill 固定 c1，不读取该字段
+    var lv = hasDec ? ((levels && levels.length) ? levels : parseConcurrencyField().levels) : [1];
+    if (!lengths || !lengths.length) lengths = parseLengths($("lengths").value);
+    var cats = hasDec ? selectedCats() : [];
+    var limit = ctxLimit == null ? safeCtxLimit() : ctxLimit;
+    var mtPre = Number($("maxTokensPrefill").value), mtDec = Number($("maxTokensDecode").value);
+    // 输入还不完整（无档位 / 无模式 / Decode 无类别 / 并发档非法 / maxTokens 未填）时不建组：
+    // 提示留空交给 errors 说明，绝不让 createPlan 的默认值凭空造出档位或类别。
+    if (!lengths.length || !modes.length || !lv || !lv.length ||
+        (hasPre && (!isFinite(mtPre) || mtPre <= 0)) ||
+        (hasDec && (!cats.length || !isFinite(mtDec) || mtDec <= 0))) {
+      note.innerHTML = "";
+      return;
+    }
+    var plan;
+    try {
+      plan = B.createPlan({
+        modes: modes, lengths: lengths, categories: cats,
+        concurrencyLevels: lv, concurrency: lv[lv.length - 1], rounds: 1,
+        maxContextTokens: limit,
+        maxTokensByMode: { prefill: mtPre, decode: mtDec }
+      });
+    } catch (e) { note.innerHTML = ""; return; }
+
+    var over = plan.filter(function (g) { return g.overLimit; }).length;
+    // 跳过与否决定「实际会跑」的组：勾选强制运行时全部计入
+    var active = force ? plan : plan.filter(function (g) { return !g.overLimit; });
+    var preGroups = active.filter(function (g) { return g.mode === "prefill"; });
+    var decGroups = active.filter(function (g) { return g.mode === "decode"; });
+    var preReqs = preGroups.reduce(function (a, g) { return a + g.planned; }, 0);
+    var decLv = Array.from(new Set(decGroups.map(function (g) { return g.concurrency; })));
+    var decSum = decLv.reduce(function (a, b) { return a + b; }, 0);
+    var decReqs = decGroups.reduce(function (a, g) { return a + g.planned; }, 0);
+    var reqs = preReqs + decReqs;
+
+    var parts = [];
+    if (hasPre) parts.push(preReqs
+      ? t("Prefill {n} 条（每档 1 条，固定 c1）", { n: preReqs })
+      : t("{mode} 0 条（全部超限跳过）", { mode: MODE_LABEL.prefill }));
+    if (hasDec) parts.push(decReqs
+      ? t("Decode {n} 条（并发档：{lv}）",
+          { n: decReqs, lv: decLv.join(listSep()) })
+      : t("{mode} 0 条（全部超限跳过）", { mode: MODE_LABEL.decode }));
+    var txt = t("预计正式请求 {reqs} 条：", { reqs: reqs }) + parts.join(t(" + "));
+
+    // 预热：与执行侧一致——group = 每个实际运行的组 1 条；auto = 每个实际运行的 Decode 并发档
+    // 一轮（该档并发数条）+ 全程 1 条 Prefill（c1）
     var wm = ($("warmupMode") && $("warmupMode").value) || "auto";
+    var preWarm = preReqs ? 1 : 0;
     var warmTxt;
     if (wm === "off") warmTxt = t("；未启用预热。");
-    else if (wm === "group") warmTxt = t("；预热 {n} 条（每组正式轮之前 1 条，不计入统计）。", { n: lv.length * groups });
-    else {
-      var hasDec = modes.indexOf("decode") >= 0, hasPre = modes.indexOf("prefill") >= 0;
-      warmTxt = t("；预热 {n} 条（自动：每并发档 1 轮最短档位 Decode{pre}，不计入统计）。",
-        { n: (hasDec ? sumC : 0) + (hasPre ? 1 : 0), pre: hasPre ? t(" + 1 条最长档位 Prefill（c1）") : "" });
-    }
+    else if (wm === "group") warmTxt = t("；预热 {n} 条（每组正式轮之前 1 条，不计入统计）。", { n: active.length });
+    else if (!decSum) warmTxt = t("；自动预热 {n} 条，不计入统计。", { n: preWarm });
+    else warmTxt = t("；预热 {n} 条（自动：Decode 每个实际运行的并发档 1 轮最短档位{pre}，不计入统计）。",
+      { n: decSum + preWarm, pre: preWarm ? t(" + 全程 1 条最长可运行档位 Prefill（c1）") : "" });
     txt += warmTxt;
-    if (lv.length > 1) txt += t("并发档做最外层：先跑完一档并发的全部组别。");
-    var limit = ctxLimit == null ? safeCtxLimit() : ctxLimit;
-    if (limit > 0 && modes.length && lengths.length) {
-      var over = 0;
-      try {
-        var plan = B.createPlan({
-          modes: modes, lengths: lengths, categories: selectedCats(), concurrencyLevels: lv,
-          maxContextTokens: limit,
-          maxTokensByMode: { prefill: Number($("maxTokensPrefill").value), decode: Number($("maxTokensDecode").value) }
-        });
-        over = plan.filter(function (g) { return g.overLimit; }).length;
-      } catch (e) { over = 0; }
-      if (over) {
-        txt += $("forceOverLimit").checked
-          ? t(" 上限 {lim}：已勾选强制运行，{over} 个超限组仍会执行。", { lim: fmtCtx(limit), over: over })
-          : t(" 上限 {lim}：<b>{over} 个组将因“并发 ×（上下文 + maxTokens）> 上限”跳过</b>。", { lim: fmtCtx(limit), over: over });
-      }
+
+    if (decLv.length > 1) txt += t("并发档只作用于 Decode：先跑完一档并发的全部 Decode 组别。");
+    if (over) {
+      txt += force
+        ? t(" 上限 {lim}：已勾选强制运行，{over} 个超限组仍会执行。", { lim: fmtCtx(limit), over: over })
+        : t(" 上限 {lim}：<b>{over} 个组将因“并发 ×（上下文 + maxTokens）> 上限”跳过</b>（跳过组不发请求）。", { lim: fmtCtx(limit), over: over });
     }
     note.innerHTML = txt;
   }
 
   function buildConfig(lengths) {
-    var conc = parseConcurrencyField();
-    var levels = conc.levels || [1];
+    var modes = checkedModes();
+    // 并发档只作用于 Decode：纯 Prefill 固定 c1，不读取并发输入（解析失败时也退回 c1，校验已在 validate 拦下）
+    var conc = modes.indexOf("decode") >= 0 ? parseConcurrencyField() : null;
+    var levels = (conc && conc.levels) || [1];
     var cfg = {
       endpoint: $("endpoint").value.trim(),
       apiKey: $("apiKey").value,
       model: $("model").value.trim(),
-      modes: checkedModes(),
-      mode: checkedModes()[0],
+      modes: modes,
+      mode: modes[0],
       rounds: 1,
       concurrencyLevels: levels,
       concurrency: levels[levels.length - 1],
@@ -3180,6 +3256,8 @@
     $("secDecode").classList.toggle("hide", !dec);
     $("rowMaxPrefill").classList.toggle("hide", on.indexOf("prefill") < 0);
     $("rowMaxDecode").classList.toggle("hide", !dec);
+    // 并发档只作用于 Decode：纯 Prefill 时禁用输入（保留已填值），避免无关字段参与校验
+    if ($("concurrency")) $("concurrency").disabled = !dec;
     validate();
     if (!state.run && !state.viewing) updateEmptyMode();
   }
@@ -3819,12 +3897,12 @@
     scroll.appendChild(table);
     wrap.appendChild(scroll);
 
-    var modes = (run.config && run.config.modes) || [(run.config && run.config.mode) || "prefill"];
+    var modes = [hasPre ? MODE_LABEL.prefill : null, hasDec ? MODE_LABEL.decode : null].filter(Boolean);
     var notes = [t("当前视图：并发档 <b>c{c}</b>，指标 <b>{m}</b>，项目 = {modes}", { c: state.conc, m: t(METRIC_LABEL[metric]),
-      modes: modes.map(function (m) { return MODE_LABEL[m] || m; }).join(" + ") })];
+      modes: modes.join(" + ") })];
     notes.push(t("热力底色按同类可比范围归一（TTFT 全表归一；吞吐按 Prefill / Decode 分别归一）"));
     if (metric !== "ttft" && hasDec && hasPre) notes.push(t("吞吐图只画 Decode（Prefill 吞吐高一个量级，同轴会把 Decode 压平）"));
-    notes.push(t("每档每组一轮，样本数 = 并发数；单路与总吞吐同分母（忙碌时间 = Σ活跃窗口 ÷ 并发数），故 c1 时两者相等；悬停单元格看 TTFT / 单路 / 总吞吐 / 成功数"));
+    notes.push(t("Decode 每档每组一轮，样本数 = 并发数（Prefill 每档仅 1 条，固定 c1）；单路与总吞吐同分母（忙碌时间 = Σ活跃窗口 ÷ 并发数），故 c1 时两者相等；悬停单元格看 TTFT / 单路 / 总吞吐 / 成功数"));
     note.innerHTML = t("注：") + notes.join(t("；")) + t("。");
   }
 
