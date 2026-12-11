@@ -491,6 +491,8 @@
   .cmp-delta{font-weight:600; margin-left:4px}
   .cmp-delta.up{color:var(--teal)}
   .cmp-delta.down{color:var(--orange-ink)}
+  .cmp-note .cmp-flag{color:var(--ink-2); font-weight:400; cursor:help}
+  .cmp-note .cmp-flag::before{content:"· "}
   .viewing-bar{display:flex; align-items:center; gap:10px; font-size:12px; color:var(--ink-2); background:var(--blue-soft); border:1px solid var(--blue); padding:7px 12px; border-radius:var(--r); margin-bottom:14px}
 
   select.mini{width:auto; padding:4px 8px; font-size:12px}
@@ -616,8 +618,15 @@
           </div>
         </div>
         <div class="row-field">
-          <span class="flabel" id="catsLabel" title="每类请求 = Decode 档位的随机上下文前缀 + 类别指令（深度思考要求先思考，其余要求不要思考）。&#10;同一类别各档位共用一条随机文本、小档位是大档位的前缀，同组请求复用同一 prompt，跨档位、跨并发都能命中前缀缓存。&#10;指令只是提示词层面约束，推理模型仍可能产生隐藏思考；服务端的显式 thinking 开关本页面不会发送。&#10;悬停单个类别可看该类别的说明。">任务类别</span>
+          <span class="flabel" id="catsLabel" title="每类请求 = Decode 档位的随机上下文前缀 + 类别指令（深度思考要求先思考，其余要求不要思考）。&#10;同一类别各档位共用一条随机文本、小档位是大档位的前缀，同组请求复用同一 prompt，跨档位、跨并发都能命中前缀缓存。&#10;指令只是提示词层面约束，推理模型仍可能产生隐藏思考；如需从服务端关闭 thinking，可在下方「关闭思考额外 JSON 参数」填写（只对创意写作 / 代码生成 / 循环数数发送，深度思考类别不发送）。&#10;悬停单个类别可看该类别的说明。">任务类别</span>
           <div class="cats" id="cats" role="group" aria-labelledby="catsLabel"></div>
+        </div>
+        <div class="row-field">
+          <label class="flabel" for="extraJSON"
+                 title="可选。填写后会原样浅合并进 POST /chat/completions 的顶层 JSON（等价于 OpenAI Python SDK 的 extra_body 语义，但本页面不发送 extra_body 包装层），例如 {&quot;chat_template_kwargs&quot;:{&quot;enable_thinking&quot;:false}}。&#10;只对 Decode 中类别为「创意写作 / 代码生成 / 循环数数」的正式请求发送，以及真正使用这些类别的预热请求（自动预热的短上下文 Decode 跟随「当前选中的第一个类别」，只有该类别属于这三类时才会带上）；「深度思考」类别、Prefill、usage 探测与模型列表都不会发送。&#10;是否真正关闭思考取决于上游服务是否支持这些字段；留空或 {} 表示不发送。内置请求字段（model / messages / stream / max_tokens / max_completion_tokens / temperature / stream_options / n）不可被覆盖。">关闭思考额外 JSON 参数</label>
+          <input type="text" id="extraJSON" class="mono" value="" autocomplete="off" spellcheck="false"
+                 placeholder="{&quot;chat_template_kwargs&quot;:{&quot;enable_thinking&quot;:false}}"
+                 title="可选。填写后会原样浅合并进 POST /chat/completions 的顶层 JSON（等价于 OpenAI Python SDK 的 extra_body 语义，但本页面不发送 extra_body 包装层），例如 {&quot;chat_template_kwargs&quot;:{&quot;enable_thinking&quot;:false}}。&#10;只对 Decode 中类别为「创意写作 / 代码生成 / 循环数数」的正式请求发送，以及真正使用这些类别的预热请求（自动预热的短上下文 Decode 跟随「当前选中的第一个类别」，只有该类别属于这三类时才会带上）；「深度思考」类别、Prefill、usage 探测与模型列表都不会发送。&#10;是否真正关闭思考取决于上游服务是否支持这些字段；留空或 {} 表示不发送。内置请求字段（model / messages / stream / max_tokens / max_completion_tokens / temperature / stream_options / n）不可被覆盖。" />
         </div>
       </div>
 
@@ -773,16 +782,16 @@
     {
       id: 'code',
       name: '代码生成',
-      description: '中等复杂度代码任务，输出结构化程度高；已要求不要思考',
+      description: '单文件可玩俄罗斯方块网页游戏，输出长、结构固定；已要求不要思考',
       directive: NO_THINK,
-      prompt: NO_THINK + '\n\n请用 Python 实现一个线程安全的 LRU 缓存类 LRUCache，支持 get/put（put 使用给定的 TTL 过期时间），并附带若干 pytest 风格的单元测试。只输出代码。',
+      prompt: NO_THINK + '\n\n用原生 HTML、CSS 和 JavaScript 实现一个可玩的俄罗斯方块网页游戏。只输出一个完整的 HTML 文件，从 <!DOCTYPE html> 开始，不要 Markdown 代码块或解释，不使用外部依赖。用 Canvas 绘制 10×20 棋盘，支持七种方块、自动下落、方向键移动和旋转、碰撞检测、消行、游戏结束和重新开始。不需要音效或额外动画。',
     },
     {
       id: 'structured',
-      name: '结构化输出',
-      description: '格式约束强的任务，输出贴近 JSON 风格；已要求不要思考',
+      name: '循环数数',
+      description: '刻意高度可预测的循环计数任务，适合观察投机解码收益；已要求不要思考',
       directive: NO_THINK,
-      prompt: NO_THINK + '\n\n请输出一个 JSON 数组，包含 8 个中国城市的气候信息，每个元素含字段：city、avg_temp_c、rainfall_mm、dominant_wind、best_season。只输出 JSON，不要其他文字。',
+      prompt: NO_THINK + '\n\n请从 1 数到 10，然后回到 1，如此循环 1000 轮（共 10000 个数字）。所有数字输出在同一行，数字之间以及轮与轮之间都只用一个半角空格分隔，不要换行。只输出数字本身，不要编号、不要标点、不要任何解释或其他文字。开头必须严格如下（前两轮）：1 2 3 4 5 6 7 8 9 10 1 2 3 4 5 6 7 8 9 10，之后按同样规律继续数到满 1000 轮。',
     },
   ];
 
@@ -1150,6 +1159,116 @@
     });
   }
 
+  // ------------------------------------------------- 「关闭思考额外 JSON 参数」
+  // 语义对齐 OpenAI Python SDK 的 extra_body：内容浅合并进 POST /chat/completions 的
+  // 顶层 JSON（本页面直连 HTTP，不发送 extra_body 包装层）。
+  // 只对三个会关闭思考的 Decode 任务类别生效；深度思考、Prefill、usage 探测与模型列表一律不发送。
+  const EXTRA_BODY_CATEGORIES = ['creative', 'code', 'structured'];
+  // 不允许被额外 JSON 覆盖的标准请求字段（其余顶层字段可按上游能力自由扩展）
+  const EXTRA_BODY_RESERVED_KEYS = [
+    'model', 'messages', 'stream', 'max_tokens', 'max_completion_tokens',
+    'temperature', 'stream_options', 'n',
+  ];
+  // 对象安全：这些键会污染原型链或干扰合并逻辑，直接拒绝
+  const EXTRA_BODY_UNSAFE_KEYS = ['__proto__', 'constructor', 'prototype'];
+
+  function findUnsafeExtraKey(value) {
+    if (!value || typeof value !== 'object') return null;
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const bad = findUnsafeExtraKey(item);
+        if (bad) return bad;
+      }
+      return null;
+    }
+    for (const key of Object.keys(value)) {
+      if (EXTRA_BODY_UNSAFE_KEYS.indexOf(key) >= 0) return key;
+      const bad = findUnsafeExtraKey(value[key]);
+      if (bad) return bad;
+    }
+    return null;
+  }
+
+  // 深拷贝 + 键排序：空白 / {} / 不同书写顺序都归一成同一份有效值，历史对比不会误报差异
+  function canonicalExtraBody(value) {
+    if (Array.isArray(value)) return value.map(canonicalExtraBody);
+    if (value && typeof value === 'object') {
+      const out = {};
+      for (const key of Object.keys(value).sort()) out[key] = canonicalExtraBody(value[key]);
+      return out;
+    }
+    return value;
+  }
+
+  function normalizeExtraBody(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      return { ok: false, code: 'not-object' };
+    }
+    const keys = Object.keys(value);
+    if (!keys.length) return { ok: true, value: null };   // {} 视为未填写
+    for (const key of keys) {
+      if (key.toLowerCase() === 'extra_body') return { ok: false, code: 'extra-body-wrapper', key: key };
+    }
+    const unsafe = findUnsafeExtraKey(value);
+    if (unsafe) return { ok: false, code: 'unsafe-key', key: unsafe };
+    for (const key of keys) {
+      if (EXTRA_BODY_RESERVED_KEYS.indexOf(key) >= 0) return { ok: false, code: 'reserved-key', key: key };
+    }
+    return { ok: true, value: canonicalExtraBody(value) };
+  }
+
+  // UI 与引擎共用的解析入口：接受原始 JSON 字符串或已解析对象。
+  // 只有 JS 的空值（undefined / null，表示调用方根本没提供这一项）、空白字符串和 {} 视为
+  // 未填写（value = null）；用户手写进输入框的字面量 null 属于 JSON 值，会按 not-object 拒绝。
+  function parseExtraBodyJSON(raw) {
+    if (raw === undefined || raw === null) return { ok: true, value: null };
+    try {
+      if (typeof raw === 'string') {
+        const text = raw.trim();
+        if (!text) return { ok: true, value: null };
+        let parsed;
+        try {
+          parsed = JSON.parse(text);
+        } catch (e) {
+          return { ok: false, code: 'invalid-json', detail: e && e.message ? e.message : String(e) };
+        }
+        return normalizeExtraBody(parsed);
+      }
+      return normalizeExtraBody(raw);
+    } catch (e) {
+      // 深层嵌套（或极端大的对象）会让下面的递归校验爆栈：转成可读错误交回调用方，
+      // 不让 RangeError 从 UI 的校验里冒出来（UI 与本函数的调用方都只处理 ok/code）。
+      return { ok: false, code: 'too-deep', detail: e && e.message ? e.message : String(e) };
+    }
+  }
+
+  // 引擎侧报错（面向直接调用引擎的消费者）：可读英文；UI 会用自己的双语提示先行校验。
+  function extraBodyErrorMessage(res) {
+    switch (res && res.code) {
+      case 'invalid-json':
+        return 'Extra JSON is not valid JSON: ' + (res.detail || 'parse error');
+      case 'not-object':
+        return 'Extra JSON must be a JSON object (arrays, null and primitives are not allowed).';
+      case 'extra-body-wrapper':
+        return 'Do not wrap extra fields in "extra_body"; put them at the top level, e.g. {"chat_template_kwargs":{"enable_thinking":false}}.';
+      case 'unsafe-key':
+        return 'Extra JSON must not contain the unsafe key "' + res.key + '".';
+      case 'reserved-key':
+        return 'Extra JSON must not override the built-in request field "' + res.key + '".';
+      case 'too-deep':
+        return 'Extra JSON is nested too deeply to validate; please simplify it.';
+      default:
+        return 'Extra JSON is invalid.';
+    }
+  }
+
+  // 单一选择器：正式与预热请求都按“该请求实际使用的类别”决定是否携带，
+  // 深度思考 / Prefill（category 为 null）返回 null —— 不会顺手带上任何引擎状态。
+  function extraBodyForCategory(cfg, category) {
+    if (!cfg || !cfg.extraBody) return null;
+    return EXTRA_BODY_CATEGORIES.indexOf(category) >= 0 ? cfg.extraBody : null;
+  }
+
   function normalizeConfig(raw) {
     if (!raw || typeof raw !== 'object') throw new Error('config 缺失');
     const cfg = Object.assign({}, raw);
@@ -1269,6 +1388,23 @@
     if (cfg.customPrompt !== undefined && typeof cfg.customPrompt !== 'string') {
       throw new Error('customPrompt 必须是字符串');
     }
+    // 额外 JSON：接受 UI 传入的已解析对象，也兼容外部调用方直接给的字符串；
+    // 归一后写入 cfg.extraBody（空白 / {} → null）。运行历史因此能识别该设置的变化。
+    // 休眠规则：没有启用 Decode，或选中的类别里没有可发送类别（如只测深度思考）时不校验、
+    // 不保存该字段——纯 Prefill / 纯推理运行不会因为这段草稿而失败。
+    const extraEligible =
+      cfg.modes.indexOf('decode') >= 0 &&
+      cfg.categories.some((c) => EXTRA_BODY_CATEGORIES.indexOf(c) >= 0);
+    if (extraEligible) {
+      const extraSource =
+        cfg.extraBody !== undefined && cfg.extraBody !== null ? cfg.extraBody : cfg.extraJSON;
+      const extraParsed = parseExtraBodyJSON(extraSource);
+      if (!extraParsed.ok) throw new Error(extraBodyErrorMessage(extraParsed));
+      cfg.extraBody = extraParsed.value;
+    } else {
+      cfg.extraBody = null;
+    }
+    delete cfg.extraJSON;
     return cfg;
   }
 
@@ -1417,7 +1553,7 @@
     return detail;
   }
 
-  function buildChatBody(cfg, messages, withUsageOption) {
+  function buildChatBody(cfg, messages, withUsageOption, extraBody) {
     const body = {
       model: cfg.model,
       messages,
@@ -1426,7 +1562,9 @@
       temperature: cfg.temperature,
     };
     if (withUsageOption) body.stream_options = { include_usage: true };
-    return body;
+    // extra_body 语义：内容直接合并到顶层请求体。调用方已按类别筛选并校验，
+    // 这里用对象展开做安全浅合并（键冲突已在解析阶段拒绝）。
+    return extraBody ? { ...body, ...extraBody } : body;
   }
 
   /**
@@ -1448,6 +1586,7 @@
       baseNow,
       collectContent,
       onProgress,
+      extraBody,
     } = opts;
 
     const result = {
@@ -1668,7 +1807,7 @@
         res = await fetchFn(cfg.endpoint + '/chat/completions', {
           method: 'POST',
           headers: authHeaders(cfg.apiKey),
-          body: JSON.stringify(buildChatBody(cfg, messages, withUsageOption)),
+          body: JSON.stringify(buildChatBody(cfg, messages, withUsageOption, extraBody || null)),
           signal: ac.signal,
         });
       } catch (e) {
@@ -2417,6 +2556,8 @@
           cfg: cfgByMode[mode],
           messages: [{ role: 'user', content: prompt }],
           withUsageOption,
+          // 预热严格跟随该预热 prompt 的类别：深度思考 / Prefill 预热不带额外 JSON
+          extraBody: extraBodyForCategory(cfgByMode[mode], category),
           signal,
           fetchImpl,
           timeoutMs: cfg.timeoutMs,
@@ -2509,6 +2650,8 @@
             cfg: cfgByMode[group.mode],
             messages,
             withUsageOption,
+            // 每组预热同样按该组实际类别决定是否携带额外 JSON
+            extraBody: extraBodyForCategory(cfgByMode[group.mode], group.category),
             signal,
             fetchImpl,
             timeoutMs: cfg.timeoutMs,
@@ -2616,6 +2759,8 @@
             cfg: cfgByMode[group.mode],
             messages: [{ role: 'user', content: prompt }],
             withUsageOption,
+            // 正式请求：只有创意写作 / 代码生成 / 循环数数携带；深度思考与 Prefill 不带
+            extraBody: extraBodyForCategory(cfgByMode[group.mode], group.category),
             signal,
             fetchImpl,
             timeoutMs: cfg.timeoutMs,
@@ -2683,6 +2828,9 @@
     contextBudget,
     createPlan,
     parseConcurrencyLevels,
+    parseExtraBodyJSON,
+    extraBodyForCategory,
+    EXTRA_BODY_CATEGORIES,
     summarizeConcurrency,
     run,
     getModels,
@@ -2720,6 +2868,16 @@
     "Prefill 请求的 max_tokens。保持很小（默认 16）：只关心首字延迟，输出越少越能突出 prefill 成本。它也计入上下文预算（Prefill 档位上下文 + 该值 ≤ 上限）。": "max_tokens for Prefill requests. Keep it very small (default 16): only time to first token matters, and less output better highlights the prefill cost. It also counts toward the context budget (Prefill level context + this value ≤ limit).",
     "TTFT 均值": "TTFT mean",
     "categories 不同": "categories differ",
+    "额外 JSON 不同": "extra JSON differs",
+    "关闭思考额外 JSON 参数": "Extra JSON to disable thinking",
+    "可选。填写后会原样浅合并进 POST /chat/completions 的顶层 JSON（等价于 OpenAI Python SDK 的 extra_body 语义，但本页面不发送 extra_body 包装层），例如 {\"chat_template_kwargs\":{\"enable_thinking\":false}}。\n只对 Decode 中类别为「创意写作 / 代码生成 / 循环数数」的正式请求发送，以及真正使用这些类别的预热请求（自动预热的短上下文 Decode 跟随「当前选中的第一个类别」，只有该类别属于这三类时才会带上）；「深度思考」类别、Prefill、usage 探测与模型列表都不会发送。\n是否真正关闭思考取决于上游服务是否支持这些字段；留空或 {} 表示不发送。内置请求字段（model / messages / stream / max_tokens / max_completion_tokens / temperature / stream_options / n）不可被覆盖。": "Optional. When filled, the contents are shallow-merged into the top level of the POST /chat/completions JSON body (same semantics as extra_body in the OpenAI Python SDK, but this page never sends an extra_body wrapper), e.g. {\"chat_template_kwargs\":{\"enable_thinking\":false}}.\nOnly sent on eligible Decode formal requests whose category is Creative writing / Code generation / Cyclic counting, and on warm-up requests that actually use one of those categories (the automatic short-context Decode warm-up follows the first selected category, so it carries it only when that category is one of the three); the Deep thinking category, Prefill, usage probes and model listing never send it.\nWhether thinking is actually disabled depends on upstream support; blank or {} means not sent. Built-in request fields (model / messages / stream / max_tokens / max_completion_tokens / temperature / stream_options / n) cannot be overridden.",
+    "额外 JSON 参数不是合法的 JSON：{detail}": "Extra JSON is not valid JSON: {detail}",
+    "额外 JSON 参数的根必须是 JSON 对象（不能是数组、null 或普通值）。": "Extra JSON must have a JSON object at the root (not an array, null or a primitive).",
+    "额外 JSON 参数直接写顶层字段即可，不要再包一层 extra_body。": "Put extra fields at the top level; do not wrap them in extra_body.",
+    "额外 JSON 参数不能包含对象安全相关键：{key}。": "Extra JSON must not contain the unsafe key: {key}.",
+    "额外 JSON 参数不能覆盖内置请求字段：{key}。": "Extra JSON must not override the built-in request field: {key}.",
+    "额外 JSON 参数嵌套层级过深，无法校验，请精简结构后重试。": "Extra JSON is nested too deeply to validate; please simplify it and try again.",
+    "额外 JSON 参数无效。": "Extra JSON is invalid.",
     "endpoint 不同": "endpoint differs",
     "lengths 不同": "lengths differ",
     "usage 统计": "usage statistics",
@@ -2739,10 +2897,12 @@
     "两次运行没有可匹配的分组（上下文档位、Decode 类别或并发档不一致），仅展示参数差异。": "The two runs have no matching groups (context levels, Decode categories, or concurrency levels differ); only parameter differences are shown.",
     "两项可同时勾选、在同一次运行中一起测量。Prefill 测首字延迟（TTFT），每档只发 1 条、固定 c1；Decode 在随机上下文后追加类别指令测生成速度，每档每组跑一轮（并发数即样本数）。两项的上下文档位独立设置，temperature 固定 0。": "Prefill and Decode can be measured together in one run. Prefill measures time to first token (TTFT) with exactly 1 request per level at c1; Decode appends a category instruction after a random context and measures generation speed, running one round per group per level (the concurrency level is the sample count). Set context levels independently for each mode. Temperature is fixed at 0.",
     "中文": "中文",
-    "中等复杂度代码任务，输出结构化程度高；已要求不要思考": "A medium-complexity coding task with highly structured output; thinking was requested to be disabled",
+    "单文件可玩俄罗斯方块网页游戏，输出长、结构固定；已要求不要思考": "A single-file playable Tetris web page with long, fixed-structure output; thinking was requested to be disabled",
     "代码生成": "Code generation",
     "任务": "Task",
     "任务类别": "Task category",
+    "任务不同": "task differs",
+    "两边的任务 Prompt 不同：速度与 TTFT 的变化率没有可比意义，只保留原始值。": "The two sides use different task prompts: speed and TTFT change rates are not comparable, so only raw values are shown.",
     "保存配置": "Save config",
     "停止": "Stop",
     "停止中…": "Stopping…",
@@ -2845,13 +3005,13 @@
     "未测": "Not measured",
     "本次测量提示": "Notices for this measurement",
     "查看": "View",
-    "格式约束强的任务，输出贴近 JSON 风格；已要求不要思考": "A strongly format-constrained task with near-JSON output; instructed not to think",
+    "刻意高度可预测的循环计数任务，适合观察投机解码收益；已要求不要思考": "A deliberately predictable cyclic counting task for observing speculative-decoding gains; thinking was requested to be disabled",
     "检测到隐藏推理 token：无法对齐生成窗口，Decode 速度与 TPOT 留空；端到端速率仍可查看。": "Hidden reasoning tokens detected: cannot align the generation window, Decode speed and TPOT left blank; end-to-end rate still available.",
     "模型": "Model",
     "模型 ID。点右侧箭头可展开 /models 返回的列表，也可直接手动输入。": "Model ID. Click the arrow on the right to expand the list returned by /models, or type it in manually.",
     "模型服务的上下文窗口（tokens），支持 400K / 1M，与上下文档位同单位；留空不限制。\n超预算判定：Decode 为 并发数 ×（该档上下文 + maxTokens），Prefill 固定为 1 ×（该档上下文 + maxTokens），超过上限即超预算。\n超出的组默认跳过，可勾选右侧「强制运行」照跑。": "The model service's context window (tokens); 400K / 1M are supported, in the same unit as the context levels. Leave empty for no limit.\nOver-budget test: concurrency x (the level's context + maxTokens) for Decode, always 1 x (the level's context + maxTokens) for Prefill; over the limit means over budget.\nGroups over the limit are skipped by default; check Force run on the right to run them anyway.",
     "Decode 每档每组一轮，样本数 = 并发数（Prefill 每档仅 1 条，固定 c1）；单路与总吞吐同分母（忙碌时间 = Σ活跃窗口 ÷ 并发数），故 c1 时两者相等；悬停单元格看 TTFT / 单路 / 总吞吐 / 成功数": "Decode runs one round per group per level, sample count = concurrency (Prefill runs just 1 request per level at c1); per-request and aggregate throughput share the same denominator (busy time = Σ active windows ÷ concurrency), so they are equal at c1; hover a cell to see TTFT / per-request / aggregate / successes",
-    "每类请求 = Decode 档位的随机上下文前缀 + 类别指令（深度思考要求先思考，其余要求不要思考）。\n同一类别各档位共用一条随机文本、小档位是大档位的前缀，同组请求复用同一 prompt，跨档位、跨并发都能命中前缀缓存。\n指令只是提示词层面约束，推理模型仍可能产生隐藏思考；服务端的显式 thinking 开关本页面不会发送。\n悬停单个类别可看该类别的说明。": "Each request type = a random context prefix at a Decode level + a category instruction (Deep thinking asks the model to think first; the others ask it not to think).\nAll context levels within a category share one random text, with smaller levels being prefixes of larger ones; requests in the same group reuse the same prompt, so prefix cache hits occur across context levels and concurrency levels.\nInstructions are only prompt-level constraints; reasoning models may still produce hidden thinking. The server's explicit thinking switch is never sent by this page.\nHover a category to see its description.",
+    "每类请求 = Decode 档位的随机上下文前缀 + 类别指令（深度思考要求先思考，其余要求不要思考）。\n同一类别各档位共用一条随机文本、小档位是大档位的前缀，同组请求复用同一 prompt，跨档位、跨并发都能命中前缀缓存。\n指令只是提示词层面约束，推理模型仍可能产生隐藏思考；如需从服务端关闭 thinking，可在下方「关闭思考额外 JSON 参数」填写（只对创意写作 / 代码生成 / 循环数数发送，深度思考类别不发送）。\n悬停单个类别可看该类别的说明。": "Each request type = a random context prefix at a Decode level + a category instruction (Deep thinking asks the model to think first; the others ask it not to think).\nAll context levels within a category share one random text, with smaller levels being prefixes of larger ones; requests in the same group reuse the same prompt, so prefix cache hits occur across context levels and concurrency levels.\nInstructions are only prompt-level constraints; reasoning models may still produce hidden thinking. To disable thinking on the server side, fill in \"Extra JSON to disable thinking\" below (sent only for Creative writing / Code generation / Cyclic counting, never for the Deep thinking category).\nHover a category to see its description.",
     "每组 1 条：该组正式轮之前预热 1 条": "1 per group: warm up 1 request before the group's formal round",
     "没有匹配「{q}」的模型；已输入的 ID 仍会直接用于请求。": "No models match \"{q}\"; the ID you typed will still be used directly in requests.",
     "注：": "Note: ",
@@ -2871,6 +3031,8 @@
     "确认删除选中的 {n} 条历史记录？此操作不可撤销。": "Delete the {n} selected history entries? This cannot be undone.",
     "确认清空全部历史记录？": "Clear all history?",
     "组": "Group",
+    "循环数数": "Cyclic counting",
+    // 旧类别 ID structured 的旧名称保留在目录中，只用于翻译历史记录里的旧组标签
     "结构化输出": "Structured output",
     "自动（推荐）": "Auto (recommended)",
     "自动（推荐）：Decode 每个实际并发档 1 轮短 Decode + 全程 1 条长 Prefill": "Auto (recommended): 1 short Decode round per concurrency level that runs + 1 long Prefill overall",
@@ -2998,8 +3160,8 @@
   var FALLBACK_CATS = [
     { id: "creative", name: "创意写作", description: "开放创作类任务，输出较长、采样分支多；已要求不要思考", directive: FB_NOTHINK, prompt: FB_NOTHINK + "\n\n请以“深夜的最后一班地铁”为题，写一篇有细节、有转折的微型小说，不少于 400 字，注意氛围营造和人物心理。" },
     { id: "reasoning", name: "深度思考", description: "多步推理分析任务；已要求先深度思考、谨慎决定后再作答", directive: FB_DEEP, prompt: FB_DEEP + "\n\n某城市计划将一条双向六车道主干道改为双向四车道并增设自行车专用道。请逐步分析该方案对通勤时间、交通事故率、沿线商业和空气质量的影响，并给出你的结论与理由。" },
-    { id: "code", name: "代码生成", description: "中等复杂度代码任务，输出结构化程度高；已要求不要思考", directive: FB_NOTHINK, prompt: FB_NOTHINK + "\n\n请用 Python 实现一个线程安全的 LRU 缓存类 LRUCache，支持 get/put（put 使用给定的 TTL 过期时间），并附带若干 pytest 风格的单元测试。只输出代码。" },
-    { id: "structured", name: "结构化输出", description: "格式约束强的任务，输出贴近 JSON 风格；已要求不要思考", directive: FB_NOTHINK, prompt: FB_NOTHINK + "\n\n请输出一个 JSON 数组，包含 8 个中国城市的气候信息，每个元素含字段：city、avg_temp_c、rainfall_mm、dominant_wind、best_season。只输出 JSON，不要其他文字。" }
+    { id: "code", name: "代码生成", description: "单文件可玩俄罗斯方块网页游戏，输出长、结构固定；已要求不要思考", directive: FB_NOTHINK, prompt: FB_NOTHINK + "\n\n用原生 HTML、CSS 和 JavaScript 实现一个可玩的俄罗斯方块网页游戏。只输出一个完整的 HTML 文件，从 <!DOCTYPE html> 开始，不要 Markdown 代码块或解释，不使用外部依赖。用 Canvas 绘制 10×20 棋盘，支持七种方块、自动下落、方向键移动和旋转、碰撞检测、消行、游戏结束和重新开始。不需要音效或额外动画。" },
+    { id: "structured", name: "循环数数", description: "刻意高度可预测的循环计数任务，适合观察投机解码收益；已要求不要思考", directive: FB_NOTHINK, prompt: FB_NOTHINK + "\n\n请从 1 数到 10，然后回到 1，如此循环 1000 轮（共 10000 个数字）。所有数字输出在同一行，数字之间以及轮与轮之间都只用一个半角空格分隔，不要换行。只输出数字本身，不要编号、不要标点、不要任何解释或其他文字。开头必须严格如下（前两轮）：1 2 3 4 5 6 7 8 9 10 1 2 3 4 5 6 7 8 9 10，之后按同样规律继续数到满 1000 轮。" }
   ];
 
   var MODE_LABEL = { prefill: "Prefill", decode: "Decode" };
@@ -3124,7 +3286,7 @@
   // 切换语言后重建所有 JS 生成的区域（含运行中的视图、历史列表与对比面板）
   function rerenderI18n() {
     updateEmptyMode(); renderCats(); updateLenNote(); validate();
-    renderModelMenu(); $("errors").innerHTML = "";
+    renderModelMenu();
     $("modelToggle").title = t(modelIds().length ? "展开模型列表" : "需先获取模型");
     syncHistUi(); renderHistory();
     if (state.viewing || state.run) updateStatusFromRun(state.viewing || state.run);
@@ -3285,6 +3447,26 @@
     document.querySelectorAll("#cats input").forEach(function (c) { if (c.checked) out.push(c.value); });
     return out;
   }
+  // 「关闭思考额外 JSON 参数」只对这三类 Decode 请求生效（与引擎 EXTRA_BODY_CATEGORIES 同一口径）
+  var EXTRA_BODY_CATS = ["creative", "code", "structured"];
+  function extraBodyEligibleSelected() {
+    return selectedCats().some(function (c) { return EXTRA_BODY_CATS.indexOf(c) >= 0; });
+  }
+  // 与引擎共用同一个解析器；引擎未就绪时按“未填写”处理，避免预览阶段误报
+  function parseExtraBodyField() {
+    var raw = $("extraJSON") ? $("extraJSON").value : "";
+    if (!B || !B.parseExtraBodyJSON) return { ok: true, value: null };
+    return B.parseExtraBodyJSON(raw);
+  }
+  function extraBodyErrorText(res) {
+    if (res.code === "invalid-json") return t("额外 JSON 参数不是合法的 JSON：{detail}", { detail: res.detail || "" });
+    if (res.code === "not-object") return t("额外 JSON 参数的根必须是 JSON 对象（不能是数组、null 或普通值）。");
+    if (res.code === "extra-body-wrapper") return t("额外 JSON 参数直接写顶层字段即可，不要再包一层 extra_body。");
+    if (res.code === "unsafe-key") return t("额外 JSON 参数不能包含对象安全相关键：{key}。", { key: res.key });
+    if (res.code === "reserved-key") return t("额外 JSON 参数不能覆盖内置请求字段：{key}。", { key: res.key });
+    if (res.code === "too-deep") return t("额外 JSON 参数嵌套层级过深，无法校验，请精简结构后重试。");
+    return t("额外 JSON 参数无效。");
+  }
 
   function numField(errs, id, min, max, label, isInt) {
     var raw = $(id).value.trim();
@@ -3313,6 +3495,12 @@
       if (pl.values.length) lengthsByMode[m] = pl.values;
     });
     if (modes.indexOf("decode") >= 0 && !selectedCats().length) errs.push(t("测量 Decode 时请至少选择一个任务类别。"));
+    // 额外 JSON 只作用于创意写作 / 代码生成 / 循环数数：没有选中任何可发送类别时属于休眠字段，
+    // 不校验、不阻断（纯 Prefill 或只测深度思考都能照常运行）；一旦会生效则按需校验。
+    if (modes.indexOf("decode") >= 0 && extraBodyEligibleSelected()) {
+      var extraBody = parseExtraBodyField();
+      if (!extraBody.ok) errs.push(extraBodyErrorText(extraBody));
+    }
     // 并发档只作用于 Decode；未测 Decode 时不解析这个无关字段
     var conc = modes.indexOf("decode") >= 0 ? parseConcurrencyField() : { levels: [1], error: null };
     if (conc.error) errs.push(conc.error);
@@ -3371,6 +3559,13 @@
     var lbmOut = {};
     if (modes.indexOf("prefill") >= 0) lbmOut.prefill = lbm.prefill || [];
     if (modes.indexOf("decode") >= 0) lbmOut.decode = lbm.decode || [];
+    // 额外 JSON：只有本次运行真的会发送时才解析并提交；否则保持休眠（null）。
+    // 提交的是引擎归一后的对象，历史 / 基线因此能识别该设置的语义变化。
+    var extraBody = null;
+    if (modes.indexOf("decode") >= 0 && extraBodyEligibleSelected()) {
+      var parsedExtra = parseExtraBodyField();
+      if (parsedExtra.ok) extraBody = parsedExtra.value;
+    }
     var cfg = {
       endpoint: $("endpoint").value.trim(),
       apiKey: $("apiKey").value,
@@ -3392,6 +3587,7 @@
       lengthsByMode: lbmOut
     };
     cfg.categories = selectedCats();
+    cfg.extraBody = extraBody;
     return cfg;
   }
 
@@ -3742,6 +3938,11 @@
 
   function itemLabel(g) {
     if (g.mode === "prefill") return "Prefill";
+    // 组标签在运行时按当时的类别名生成并随历史快照保存；优先从标签取类别名，
+    // 这样旧记录仍显示旧名称（如「结构化输出」），新记录显示新名称（「循环数数」），
+    // 不必迁移历史数据。标签缺失或格式不符时回落到当前类别表。
+    var m = /^Decode · (.+) · [^·]+$/.exec(String((g && g.label) || ""));
+    if (m) return t(m[1]);
     var c = (state.cats || []).filter(function (x) { return x.id === g.category; })[0];
     return t(c ? c.name : String(g.category || "Decode"));
   }
@@ -4435,6 +4636,31 @@
     return Array.isArray(ms) ? ms.indexOf("decode") >= 0 : (cfg && cfg.mode) === "decode";
   }
   function findBaseline() { return state.history.filter(function (h) { return h.run.id === state.baselineId; })[0] || null; }
+  // 组本体 id（去掉 #cN 并发后缀）：同时也是 run.effectivePrompts 的键
+  function groupBaseId(g) {
+    return g.baseId || String(g.id == null ? "" : g.id).replace(/#c\d+$/, "");
+  }
+  // 引擎写入的 Decode 类别指令；没有该字段（更旧的快照）时返回 null 表示“无可靠证据”
+  function storedPrompt(run, baseId) {
+    var ep = run && run.effectivePrompts;
+    var v = ep && Object.prototype.hasOwnProperty.call(ep, baseId) ? ep[baseId] : null;
+    return typeof v === "string" && v ? v : null;
+  }
+  // 组标签里的类别名（'Decode · 类别 · 8K'），用于没有 effectivePrompts 的旧快照
+  function labelCategory(label) {
+    var m = /^Decode · (.+?) · /.exec(String(label || ""));
+    return m ? m[1] : null;
+  }
+  // 两侧 Decode 组是否在测不同任务：任务变了，速度 / TTFT 的百分比就没有可比意义。
+  // 证据优先级：引擎存储的类别指令 > 组标签里的类别名；都拿不到就维持原行为（照旧算百分比）。
+  function taskPromptDiffers(curRun, baseRun, g, bg) {
+    var id = groupBaseId(g);
+    var cp = storedPrompt(curRun, id), bp = storedPrompt(baseRun, id);
+    if (cp && bp) return cp !== bp;
+    var cl = labelCategory(g.label), bl = labelCategory(bg.label);
+    if (cl && bl) return cl !== bl;
+    return false;
+  }
   function hideCompare() {
     var note = $("cmpNote");
     state._cmpFp = "";
@@ -4460,6 +4686,8 @@
     var sharedModes = cfgEnabledModes(ca).filter(function (m) { return cfgEnabledModes(cb).indexOf(m) >= 0; });
     if (lengthsFingerprint(ca, sharedModes) !== lengthsFingerprint(cb, sharedModes)) diffs.push(t("lengths 不同"));
     if (hasDecode(ca) && JSON.stringify(ca.categories) !== JSON.stringify(cb.categories)) diffs.push(t("categories 不同"));
+    // 额外 JSON 只按语义比较（引擎已归一：空白 / {} / 键顺序差异都等价），不展示原始 JSON
+    if (JSON.stringify(ca.extraBody || null) !== JSON.stringify(cb.extraBody || null)) diffs.push(t("额外 JSON 不同"));
     if (JSON.stringify(cur.effectivePrompts || null) !== JSON.stringify(b.run.effectivePrompts || null)) diffs.push(t("实际生效 Prompt 不同"));
 
     var modeSame = (histModeText(ca) === histModeText(cb));
@@ -4471,10 +4699,14 @@
     (cur.groups || []).forEach(function (g) {
       var bg = bgmap[keyOf(g)]; if (!bg) return;
       var cMode = g.mode || ca.mode, bMode = bg.mode || cb.mode;
+      var sameMode = cMode === bMode;
       rows.push({
         label: (g.label ? loc(g.label) : String(g.id || t("组"))) + (showConc ? " ·c" + (g.concurrency || 1) : ""),
         cs: groupStat(g, cMode), bs: groupStat(bg, bMode),
-        ok: cMode === bMode          // 只有两侧同为 Prefill 或同为 Decode 才算变化率
+        ok: sameMode,              // 只有两侧同为 Prefill 或同为 Decode 才算变化率
+        // 同一个 Decode 组但两边任务 Prompt 不同（如旧的 LRU / 结构化输出 → 俄罗斯方块 / 循环数数）：
+        // 指标仍照常展示，但不给百分比，避免把不同任务的差异读成快慢变化
+        taskDiff: sameMode && cMode === "decode" && taskPromptDiffers(cur, b.run, g, bg)
       });
     });
 
@@ -4482,7 +4714,7 @@
     var note = $("cmpNote");
     var r0 = function (v) { return v == null ? "-" : Math.round(v); };
     var fp = [b.run.id, cur.id, cur.status, b.run.status, modeSame ? "same" : "diff", concDiff ? lvB + "|" + lvA : "same", diffs.join(";"), state.lang,
-      rows.map(function (rw) { return rw.label + ":" + (rw.ok ? 1 : 0) + ":" + r0(rw.bs.ttftMean) + ">" + r0(rw.cs.ttftMean) + "/" + r0(rw.bs.speedMean) + ">" + r0(rw.cs.speedMean); }).join("|")].join("#");
+      rows.map(function (rw) { return rw.label + ":" + (rw.ok ? 1 : 0) + ":" + (rw.taskDiff ? 1 : 0) + ":" + r0(rw.bs.ttftMean) + ">" + r0(rw.cs.ttftMean) + "/" + r0(rw.bs.speedMean) + ">" + r0(rw.cs.speedMean); }).join("|")].join("#");
     if (fp === state._cmpFp && !note.classList.contains("hide")) return;
     state._cmpFp = fp;
     note.innerHTML = "";
@@ -4502,10 +4734,21 @@
       [t("分组"), t("TTFT 均值"), t("速度 tok/s 均值")].forEach(function (h) { trh.appendChild(el("th", { text: h })); });
       tbl.appendChild(trh);
       rows.forEach(function (rw) {
+        var comparable = rw.ok && !rw.taskDiff;
         var tr = el("tr");
-        tr.appendChild(el("td", { "class": "grp-name", text: rw.label }));
-        tr.appendChild(cmpCell(rw.bs.ttftMean, rw.cs.ttftMean, "ms", rw.ok, false));
-        tr.appendChild(cmpCell(rw.bs.speedMean, rw.cs.speedMean, "", rw.ok, true));
+        if (rw.taskDiff) tr.title = t("两边的任务 Prompt 不同：速度与 TTFT 的变化率没有可比意义，只保留原始值。");
+        var nameTd = el("td", { "class": "grp-name", text: rw.label });
+        if (rw.taskDiff) {
+          // 逐行提示：本组两边的任务不同，因此只有原始值、没有变化率
+          nameTd.appendChild(el("span", {
+            "class": "cmp-flag",
+            title: t("两边的任务 Prompt 不同：速度与 TTFT 的变化率没有可比意义，只保留原始值。"),
+            text: t("任务不同")
+          }));
+        }
+        tr.appendChild(nameTd);
+        tr.appendChild(cmpCell(rw.bs.ttftMean, rw.cs.ttftMean, "ms", comparable, false));
+        tr.appendChild(cmpCell(rw.bs.speedMean, rw.cs.speedMean, "", comparable, true));
         tbl.appendChild(tr);
       });
       frag.appendChild(tbl);
@@ -4544,7 +4787,9 @@
         categories: selectedCats(),
         maxTokensPrefill: $("maxTokensPrefill").value, maxTokensDecode: $("maxTokensDecode").value, concurrency: $("concurrency").value,
         warmupMode: $("warmupMode").value, timeout: $("timeout").value, usageMode: $("usageMode").value, model: $("model").value,
-        maxContext: $("maxContext").value, forceOverLimit: $("forceOverLimit").checked
+        maxContext: $("maxContext").value, forceOverLimit: $("forceOverLimit").checked,
+        // 原始文本原样保存（含空白与非法草稿）：留空 / 写坏不会在保存时被悄悄改掉
+        extraJSON: $("extraJSON") ? $("extraJSON").value : ""
       };
       localStorage.setItem(LS_CFG, JSON.stringify(cfg));
       $("cfgSaved").textContent = t("已保存 {time}", { time: new Date().toLocaleTimeString(state.lang === "en" ? "en-GB" : "zh-CN", { hour12: false }) });
@@ -4576,6 +4821,8 @@
     else if (cfg.warmupOn === true || cfg.warmupOn === false) $("warmupMode").value = cfg.warmupOn ? "auto" : "off";
     if (cfg.maxContext != null) $("maxContext").value = cfg.maxContext;
     if (cfg.forceOverLimit === true || cfg.forceOverLimit === false) $("forceOverLimit").checked = !!cfg.forceOverLimit;
+    // 额外 JSON 草稿原样回填；旧存档没有该字段时保持默认空白
+    if (typeof cfg.extraJSON === "string" && $("extraJSON")) $("extraJSON").value = cfg.extraJSON;
   }
 
   // ---------- bind ----------
@@ -4632,7 +4879,8 @@
       if (box && !box.contains(e.target)) setModelOpen(false);
     });
     $("baselineSel").addEventListener("change", function () { state.baselineId = $("baselineSel").value; renderHistory(); maybeCompare(); });
-    ["lengthsPrefill", "lengthsDecode", "concurrency", "maxTokensPrefill", "maxTokensDecode", "timeout"].forEach(function (id) {
+    // 额外 JSON 也随输入实时校验：写坏后改对会立刻消掉错误提示，类别勾选变化同样走 validate
+    ["lengthsPrefill", "lengthsDecode", "concurrency", "maxTokensPrefill", "maxTokensDecode", "timeout", "extraJSON"].forEach(function (id) {
       $(id).addEventListener("input", function () { validate(); });
     });
     $("warmupMode").addEventListener("change", function () { validate(); });
