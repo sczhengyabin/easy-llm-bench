@@ -139,22 +139,9 @@
   .sec-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:11px}
   .sec-title{font-size:12px; font-weight:600; color:var(--ink-2)}
   .sec-note{font-size:10.5px; color:var(--ink-3); margin-left:8px}
-  .hint{font-size:11.5px; color:var(--ink-3); line-height:1.55; margin:6px 0 0}
   /* 说明文案统一用原生 title 悬停提示：有输入框挂在控件上，没有的挂在标题上 */
-  .sec-title[title],.field > label[title]{text-decoration:underline dotted var(--line-3);text-underline-offset:3px;cursor:help}
+  .sec-title[title],.field > label[title],.flabel[title]{text-decoration:underline dotted var(--line-3);text-underline-offset:3px;cursor:help}
   input[title],textarea[title],select[title]{cursor:help}
-  /* toggle switches */
-  .sw-row{display:flex;gap:10px}
-  .sw{flex:1;display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2);cursor:pointer;position:relative}
-  .sw.on{background:var(--surface);border-color:var(--line-3);box-shadow:var(--shadow)}
-  .sw input{position:absolute;opacity:0;width:1px;height:1px}
-  .sw-track{flex:0 0 auto;width:32px;height:18px;border-radius:999px;background:var(--line-3);position:relative;transition:background .15s ease}
-  .sw-track i{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(16,32,48,.25);transition:transform .15s ease}
-  .sw input:checked + .sw-track{background:var(--teal)}
-  .sw input:checked + .sw-track i{transform:translateX(14px)}
-  .sw input:focus-visible + .sw-track{box-shadow:0 0 0 3px var(--blue-soft)}
-  .sw-txt b{display:block;font-size:12.5px;font-weight:600;color:var(--ink)}
-  .sw-txt small{display:block;font-size:10.5px;color:var(--ink-3);margin-top:1px}
   .connectbar .f-ctx{flex:0 1 132px}
   .connectbar .f-ctx input{width:100%}
   .connectbar .f-force{font-size:11.5px;color:var(--ink-2);display:flex;align-items:center;gap:6px;cursor:pointer;padding-bottom:8px;white-space:nowrap}
@@ -357,8 +344,11 @@
   .result-matrix-scroll::-webkit-scrollbar-track{background:transparent}
   .result-matrix-scroll:focus-visible{outline:2px solid var(--focus); outline-offset:-2px; border-radius:6px}
   .result-matrix{
-    width:100%; border-collapse:separate; border-spacing:0;
-    font-family:var(--mono); font-variant-numeric:tabular-nums; font-size:12px;
+    --result-context-width:104px;
+    --result-value-width:max(128px, calc(var(--result-pair-chars, 0) * 1ch + 30px));
+    width:100%; min-width:calc(var(--result-context-width) + var(--result-column-count, 1) * var(--result-value-width));
+    table-layout:fixed; border-collapse:separate; border-spacing:0;
+    font-family:var(--mono); font-variant-numeric:tabular-nums; font-size:12.5px;
   }
   .result-matrix th,
   .result-matrix td{
@@ -378,10 +368,9 @@
     position:sticky; left:0; z-index:3; text-align:left;
     background:var(--ro-surface-2); border-right:1px solid var(--ro-line); min-width:96px;
   }
+  .result-matrix col.result-context-column{width:var(--result-context-width)}
   .result-matrix th:first-child{padding-left:13px}
   .result-matrix thead th:first-child{text-align:left}
-  .result-matrix th:last-child,
-  .result-matrix td:last-child{padding-right:13px}
   .result-matrix tbody tr:last-child th,
   .result-matrix tbody tr:last-child td{border-bottom:none}
   .result-matrix td{padding:3px 6px; text-align:center; vertical-align:middle}
@@ -390,11 +379,21 @@
   .result-cell{
     --result-heat:var(--ro-heat-1);
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
-    min-width:70px; min-height:100%; padding:5px 8px; text-align:center;
+    min-width:104px; min-height:100%; padding:5px 8px; text-align:center;
     background:var(--result-heat); border:1px solid var(--ro-line); border-radius:5px;
   }
-  .result-cell-main{font-family:var(--mono); font-weight:600; font-size:12.5px; line-height:1.25; color:var(--ro-ink)}
-  .result-cell-sub{font-family:var(--mono); font-size:10.5px; line-height:1.25; color:var(--ro-muted)}
+  .result-cell-main{
+    font-family:var(--mono); font-weight:600; font-size:12.5px; line-height:1.25; color:var(--ro-ink);
+    white-space:nowrap;
+  }
+  /* 等宽的两侧让分隔线独立于数字位数，始终落在色块正中。 */
+  .result-cell-pair{
+    display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    width:100%; align-items:baseline;
+  }
+  .result-cell-pair > :first-child{text-align:right}
+  .result-cell-pair > :last-child{text-align:left}
+  .result-cell-divider{white-space:pre}
   .result-cell-empty{
     background:transparent; border-color:transparent;
     padding:5px 0;
@@ -403,6 +402,8 @@
   .result-cell-peak{
     border-color:var(--ro-teal); box-shadow:inset 0 0 0 1px var(--ro-teal);
   }
+  .result-prefill-table tr.result-running,
+  .result-cell.result-running{background:#dbeafe}
 
   /* 热力图例：与 .result-cell 的 --result-heat 使用同一 5 级色 */
   .result-heat-legend{
@@ -422,20 +423,6 @@
     padding:0; border:0; gap:5px; font-size:10px; line-height:1.2; align-self:center;
   }
   .result-heat-legend-inline .result-heat-swatches i{width:13px; height:7px}
-  /* Decode 主值切换：成对标签按钮，仅当矩阵存在 c>1 时出现在头部右侧 */
-  .result-rate-toggle{
-    display:inline-flex; align-items:center; gap:2px; align-self:center; flex:0 0 auto; margin-left:auto;
-    padding:2px; border:1px solid var(--ro-line); border-radius:6px; background:var(--ro-surface-2);
-  }
-  .result-panel-head:has(.result-rate-toggle) > .result-badge{margin-left:0}
-  .result-rate-btn{
-    appearance:none; -webkit-appearance:none; margin:0; border:1px solid transparent; background:none;
-    border-radius:4px; padding:2px 7px; font-family:var(--sans); font-size:10.5px; line-height:1.5;
-    color:var(--ro-muted); cursor:pointer; white-space:nowrap;
-  }
-  .result-rate-btn:hover{color:var(--ro-ink)}
-  .result-rate-btn.on{background:var(--ro-surface); border-color:var(--ro-teal-line); color:var(--ro-teal); font-weight:600}
-  .result-rate-btn:focus-visible{outline:2px solid var(--focus); outline-offset:1px}
 
   /* 窄宽度：KPI 2 列 → 1 列，面板上下堆叠（按结果区块自身宽度判断，与侧栏无关） */
   @container (max-width:820px){
@@ -554,70 +541,79 @@
     <fieldset id="configSet" style="border:none;margin:0;padding:0;min-width:0">
       <legend class="sr-only">测量参数</legend>
 
-      <div class="panel-sec">
-        <div class="sec-head"><span class="sec-title">测量项目</span><span class="sec-note">可多选</span></div>
-        <div class="sw-row" role="group" aria-label="测量项目">
-          <label class="sw on"><input type="checkbox" id="swPrefill" data-mode="prefill" checked /><span class="sw-track"><i></i></span><span class="sw-txt"><b>Prefill</b><small>首字延迟 TTFT</small></span></label>
-          <label class="sw on"><input type="checkbox" id="swDecode" data-mode="decode" checked /><span class="sw-track"><i></i></span><span class="sw-txt"><b>Decode</b><small>生成速度 tok/s</small></span></label>
+      <!-- Prefill 组：只放 Prefill 专属的档位与输出上限 -->
+      <div class="panel-sec" id="secPrefill" role="group" aria-labelledby="secPrefillTitle">
+        <div class="sec-head">
+          <span class="sec-title" id="secPrefillTitle" title="这一组只作用于 Prefill：用自己的上下文档位，每档 1 条正式请求、固定单并发（c1）；档位留空则不测 Prefill。">Prefill 设置</span>
+          <span class="sec-note" id="lenNotePrefill" aria-live="polite"></span>
         </div>
-      </div>
-
-      <!-- 上下文档位：Prefill 与 Decode 共用 -->
-      <div class="panel-sec" id="secPrefill">
-        <div class="sec-head"><span class="sec-title">上下文长度档位</span><span class="sec-note" id="lenNote" aria-live="polite"></span></div>
         <div class="row-field">
-          <textarea id="lengths" class="mono" rows="2" spellcheck="false" aria-label="上下文长度档位"
-                    title="逗号分隔，最多 16 档，每档 1K–256K；可写 2K / 1.5K 或直接写字符数（1K = 1024 字符，1M = 1024K）。&#10;Prefill 与 Decode 共用同一组档位：Prefill 每档只发 1 条正式请求（c1，每请求重新随机以尽量保持冷缓存）；Decode 用同规模随机上下文做前缀、指令在末尾，且同一类别里小档位就是大档位的字符前缀、同组请求复用同一份上下文，便于命中服务端前缀缓存。">2K,8K,32K</textarea>
+          <label class="flabel" for="lengthsPrefill">上下文长度档位</label>
+          <textarea id="lengthsPrefill" class="mono" rows="2" spellcheck="false" placeholder="留空则不测 Prefill"
+                    title="Prefill 的上下文档位，与 Decode 的档位互相独立：逗号分隔，最多 16 档，每档 1K–1024K；可写 2K / 1.5K 或直接写字符数（1K = 1024 字符，1M = 1024K）。每个档位只发 1 条正式请求（固定 c1，每请求重新随机以尽量保持冷缓存）。留空则不测 Prefill；两组都留空无法开始。">2K,8K,32K</textarea>
+        </div>
+        <div class="row-field" id="rowMaxPrefill">
+          <label for="maxTokensPrefill">maxTokens · Prefill</label>
+          <input type="number" id="maxTokensPrefill" value="16" min="1" max="32768" step="1"
+                 title="Prefill 请求的 max_tokens。保持很小（默认 16）：只关心首字延迟，输出越少越能突出 prefill 成本。它也计入上下文预算（Prefill 档位上下文 + 该值 ≤ 上限）。" />
         </div>
       </div>
 
-      <!-- decode-only -->
-      <div class="panel-sec hide" id="secDecode">
-        <div class="sec-head"><span class="sec-title" title="每类请求 = 随机上下文前缀（用上面的档位）+ 类别指令（深度思考要求先思考，其余要求不要思考）。&#10;同一类别各档位共用一条随机文本、小档位是大档位的前缀，同组请求复用同一 prompt，跨档位、跨并发都能命中前缀缓存。&#10;指令只是提示词层面约束，推理模型仍可能产生隐藏思考；服务端的显式 thinking 开关本页面不会发送。&#10;悬停单个类别可看该类别的说明。">Decode 任务类别</span></div>
-        <div class="cats" id="cats" role="group" aria-label="任务类别"></div>
-      </div>
-
-      <div class="panel-sec">
-        <div class="sec-head"><span class="sec-title" title="temperature 固定 0（采样温度只会带来输出长度抖动）。&#10;Prefill 每档只发 1 条正式请求，固定 c1（与 Decode 的并发档无关）。&#10;Decode 每档每组跑 1 轮，一轮 = 该档并发数条同时在飞的请求，样本数由并发档决定。&#10;预热默认「自动」：Decode 每个实际运行的并发档 1 轮最短档位 + 全程 1 条最长可运行档位 Prefill（c1），不计入统计。">请求参数</span></div>
+      <!-- Decode 组：只放 Decode 专属的档位、输出上限、并发档与任务类别 -->
+      <div class="panel-sec" id="secDecode" role="group" aria-labelledby="secDecodeTitle">
+        <div class="sec-head">
+          <span class="sec-title" id="secDecodeTitle" title="这一组只作用于 Decode：用自己的上下文档位、输出上限、并发档与任务类别；档位留空则不测 Decode。">Decode 设置</span>
+          <span class="sec-note" id="lenNoteDecode" aria-live="polite"></span>
+        </div>
+        <div class="row-field">
+          <label class="flabel" for="lengthsDecode">上下文长度档位</label>
+          <textarea id="lengthsDecode" class="mono" rows="2" spellcheck="false" placeholder="留空则不测 Decode"
+                    title="Decode 的上下文档位，与 Prefill 的档位互相独立：逗号分隔，最多 16 档，每档 1K–1024K；可写 2K / 1.5K 或直接写字符数（1K = 1024 字符，1M = 1024K）。Decode 用该规模的随机上下文做前缀、类别指令在末尾；同一类别里小档位是大档位的字符前缀、同组请求复用同一份上下文，便于命中服务端前缀缓存。留空则不测 Decode；两组都留空无法开始。">2K,8K,32K</textarea>
+        </div>
         <div class="grid-2">
-          <div class="row-field" id="rowMaxPrefill">
-            <label for="maxTokensPrefill">maxTokens · Prefill</label>
-            <input type="number" id="maxTokensPrefill" value="16" min="1" max="32768" step="1"
-                   title="Prefill 请求的 max_tokens。保持很小（默认 16）：只关心首字延迟，输出越少越能突出 prefill 成本。它也计入上下文预算（上下文 + max_tokens ≤ 上限）。" />
-          </div>
           <div class="row-field" id="rowMaxDecode">
             <label for="maxTokensDecode">maxTokens · Decode</label>
             <input type="number" id="maxTokensDecode" value="512" min="1" max="32768" step="1"
-                   title="Decode 请求的 max_tokens。决定生成窗口长度，越大样本越多但耗时越长。它也计入上下文预算（上下文 + max_tokens ≤ 上限）。" />
+                   title="Decode 请求的 max_tokens。决定生成窗口长度，越大样本越多但耗时越长。它也计入上下文预算（并发 ×（Decode 档位上下文 + 该值）≤ 上限）。" />
           </div>
           <div class="row-field">
             <label for="concurrency">并发组</label>
             <input type="text" id="concurrency" class="mono" value="1" placeholder="1,2,4" autocomplete="off" spellcheck="false"
                    title="逗号分隔，如 1,2,4。去重升序，每档 1–32，最多 8 档；只作用于 Decode：并发档做最外层，先跑完一档的全部 Decode 组别再进下一档。每档每组一轮，一轮就是该档并发数条同时在飞的请求。Prefill 每档固定只发 1 条（c1），与并发档无关；纯 Prefill 时此字段不生效。" />
           </div>
+        </div>
+        <div class="row-field">
+          <span class="flabel" id="catsLabel" title="每类请求 = Decode 档位的随机上下文前缀 + 类别指令（深度思考要求先思考，其余要求不要思考）。&#10;同一类别各档位共用一条随机文本、小档位是大档位的前缀，同组请求复用同一 prompt，跨档位、跨并发都能命中前缀缓存。&#10;指令只是提示词层面约束，推理模型仍可能产生隐藏思考；服务端的显式 thinking 开关本页面不会发送。&#10;悬停单个类别可看该类别的说明。">任务类别</span>
+          <div class="cats" id="cats" role="group" aria-labelledby="catsLabel"></div>
+        </div>
+      </div>
+
+      <!-- 公共参数：Prefill 与 Decode 共用 -->
+      <div class="panel-sec" id="secShared" role="group" aria-labelledby="secSharedTitle">
+        <div class="sec-head"><span class="sec-title" id="secSharedTitle" title="两个模式共用：超时、预热、usage 统计。temperature 固定 0（采样温度只会带来输出长度抖动）。&#10;预热默认「自动」：Decode 每个实际运行的并发档 1 轮最短档位 + 全程 1 条最长可运行档位 Prefill（c1），不计入统计。">公共参数</span><span class="sec-note">Prefill / Decode 共用</span></div>
+        <div class="grid-2">
           <div class="row-field">
             <label for="timeout">超时（秒）</label>
             <input type="number" id="timeout" value="120" min="1" max="3600" step="1"
                    title="单条请求的最长等待时间，超时记为失败并计入成功率。" />
           </div>
-          <div class="row-field span2">
-            <label for="warmupMode">预热</label>
-            <select id="warmupMode" title="自动（推荐）：Decode 每个实际运行的并发档，在首个未跳过的 Decode 组之前，用最短档位跑一轮短上下文 Decode（并发数 = 该档）；Prefill 全程只在首个未跳过的 Prefill 组之前，用单并发跑一条最长可运行档位（c1；超限被跳过的档位不会为此多发请求）。只热需要的东西——Decode 的前缀缓存按内容键控、CUDA graph 按 batch 桶在启动时捕获，Prefill 的缓存则是故意要冷的，不做每组预热。&#10;每组 1 条：每档每组正式轮之前各跑 1 条同形状预热（旧行为，代价最高）。&#10;预热请求一律不计入统计；失败只记警告，除非是连接 / 鉴权级错误。">
-              <option value="auto">自动（推荐）：Decode 每个实际并发档 1 轮短 Decode + 全程 1 条长 Prefill</option>
-              <option value="group">每组 1 条：该组正式轮之前预热 1 条</option>
-              <option value="off">关闭</option>
+          <div class="row-field">
+            <label for="usageMode">usage 统计</label>
+            <select id="usageMode" title="自动：正式测试前做一次兼容探测，服务端明确不支持时自动降级。没有 usage 就不估算 token，相关指标显示“—”。">
+              <option value="auto">自动（推荐）</option>
+              <option value="on">强制开启</option>
+              <option value="off">不使用</option>
             </select>
           </div>
         </div>
         <div class="row-field">
-          <label for="usageMode">usage 统计</label>
-          <select id="usageMode" title="自动：正式测试前做一次兼容探测，服务端明确不支持时自动降级。没有 usage 就不估算 token，相关指标显示“—”。">
-            <option value="auto">自动（推荐）</option>
-            <option value="on">强制开启</option>
-            <option value="off">不使用</option>
+          <label for="warmupMode">预热</label>
+          <select id="warmupMode" title="自动（推荐）：Decode 每个实际运行的并发档，在首个未跳过的 Decode 组之前，用最短档位跑一轮短上下文 Decode（并发数 = 该档）；Prefill 全程只在首个未跳过的 Prefill 组之前，用单并发跑一条最长可运行档位（c1；超限被跳过的档位不会为此多发请求）。只热需要的东西——Decode 的前缀缓存按内容键控、CUDA graph 按 batch 桶在启动时捕获，Prefill 的缓存则是故意要冷的，不做每组预热。&#10;每组 1 条：每档每组正式轮之前各跑 1 条同形状预热（旧行为，代价最高）。&#10;预热请求一律不计入统计；失败只记警告，除非是连接 / 鉴权级错误。">
+            <option value="auto">自动（推荐）：Decode 每个实际并发档 1 轮短 Decode + 全程 1 条长 Prefill</option>
+            <option value="group">每组 1 条：该组正式轮之前预热 1 条</option>
+            <option value="off">关闭</option>
           </select>
         </div>
-        <p class="hint" id="planNote" aria-live="polite"></p>
       </div>
     </fieldset>
 
@@ -750,6 +746,7 @@
   const MAX_CONTENT_CHARS = 32 * 1024; // 输出文本保存上限 32KB
   const MAX_TIMEOUT_MS = 3600000; // 1 小时
   const MAX_INPUT_CHARS = 1048576; // 单条 prefill 上下文上限 1M 字符
+  const DEFAULT_LENGTHS = [2048, 8192, 32768]; // 未提供档位时的默认值（两种模式各自独立）
 
   // ---------------------------------------------------------------- 分类
   // Decode 类别提示词。每条 prompt 都是实际发送内容，开头带固定的思考指令，
@@ -965,6 +962,14 @@
     return n;
   }
 
+  // 某模式的上下文档位：lengthsByMode 优先，其次旧字段 lengths（旧配置两种模式共用），最后默认值
+  function lengthsForMode(cfg, mode) {
+    const by = cfg && cfg.lengthsByMode;
+    if (by && Array.isArray(by[mode]) && by[mode].length) return by[mode];
+    if (cfg && Array.isArray(cfg.lengths) && cfg.lengths.length) return cfg.lengths;
+    return DEFAULT_LENGTHS;
+  }
+
   function maxTokensForMode(cfg, mode) {
     const by = cfg && cfg.maxTokensByMode;
     if (by && by[mode]) return by[mode];
@@ -1013,21 +1018,19 @@
       if (modes.indexOf(m) < 0) modes.push(m);
     }
     modes.sort((a, b) => (a === 'prefill' ? -1 : b === 'prefill' ? 1 : 0));
-    // 上下文档位由 prefill 与 decode 共享：decode 用它生成随机前缀，指令追加在末尾
-    const lengths = Array.isArray(cfg.lengths) && cfg.lengths.length
-      ? cfg.lengths
-      : [2048, 8192, 32768];
+    // 上下文档位按模式各自独立（lengthsByMode），旧字段 lengths 见 lengthsForMode 的回落链
     const catIds = Array.isArray(cfg.categories) && cfg.categories.length
       ? cfg.categories
       : categories.map((c) => c.id);
-    const multiLen = lengths.length > 1;
     const base = [];
     for (const mode of modes) {
+      const lengths = lengthsForMode(cfg, mode);
       if (mode === 'prefill') {
         for (const len of lengths) {
           base.push({ id: 'prefill-' + len, label: 'Prefill ' + fmtCtx(len) + ' 上下文', mode: 'prefill', inputChars: len });
         }
       } else {
+        const multiLen = lengths.length > 1;
         for (const len of lengths) {
           for (const id of catIds) {
             const c = getCategory(id);
@@ -1135,6 +1138,18 @@
     return out.sort((a, b) => a - b);
   }
 
+  // 档位校验：1..MAX_INPUT_CHARS 的整数，最多 16 档（name 只用于报错定位）
+  function normalizeLengths(list, name) {
+    if (list.length > 16) throw new Error(name + ' 最多 16 档');
+    return list.map((n) => {
+      const v = Number(n);
+      if (!Number.isFinite(v) || !Number.isInteger(v) || v <= 0 || v > MAX_INPUT_CHARS) {
+        throw new Error(name + ' 每项必须是 1..' + MAX_INPUT_CHARS + ' 的整数');
+      }
+      return v;
+    });
+  }
+
   function normalizeConfig(raw) {
     if (!raw || typeof raw !== 'object') throw new Error('config 缺失');
     const cfg = Object.assign({}, raw);
@@ -1186,11 +1201,19 @@
     // 模型上下文上限（token，档位数值同单位）；0 = 不限制。超预算的组默认跳过
     cfg.maxContextTokens = parseContextLimit(cfg.maxContextTokens);
     cfg.skipOverLimit = cfg.skipOverLimit !== false && cfg.skipOverLimit !== 0;
-    // 每个模式各自的 max_tokens（合并测量时 prefill 要短、decode 要长）
-    const mtBy = cfg.maxTokensByMode || {};
+    // 每个模式各自的 max_tokens（合并测量时 prefill 要短、decode 要长）。
+    // 只校验启用中的模式：关掉的模式即使输入非法 / 留空也不阻断运行，退回旧共用值或默认值
+    // （与 lengthsByMode 的口径一致，UI 也不会再传入未启用模式的值）。
+    const mtBy = cfg.maxTokensByMode && typeof cfg.maxTokensByMode === 'object' ? cfg.maxTokensByMode : {};
+    const mtFor = (mode, def) => {
+      const raw = Object.prototype.hasOwnProperty.call(mtBy, mode) ? mtBy[mode] : cfg.maxTokens;
+      if (cfg.modes.indexOf(mode) >= 0) return requireInt('maxTokensByMode.' + mode, raw, def, 1, 32768);
+      const n = Number(raw);
+      return Number.isInteger(n) && n >= 1 && n <= 32768 ? n : def;
+    };
     cfg.maxTokensByMode = {
-      prefill: requireInt('maxTokensByMode.prefill', mtBy.prefill !== undefined ? mtBy.prefill : cfg.maxTokens, 16, 1, 32768),
-      decode: requireInt('maxTokensByMode.decode', mtBy.decode !== undefined ? mtBy.decode : cfg.maxTokens, 512, 1, 32768),
+      prefill: mtFor('prefill', 16),
+      decode: mtFor('decode', 512),
     };
     cfg.maxTokens = cfg.modes.indexOf('decode') >= 0 ? cfg.maxTokensByMode.decode : cfg.maxTokensByMode.prefill;
     if (cfg.timeoutMs === undefined || cfg.timeoutMs === null) {
@@ -1210,18 +1233,31 @@
     cfg.temperature = temp;
     if (cfg.usageMode !== 'on' && cfg.usageMode !== 'off') cfg.usageMode = 'auto';
 
-    if (Array.isArray(cfg.lengths) && cfg.lengths.length) {
-      if (cfg.lengths.length > 16) throw new Error('lengths 最多 16 档');
-      cfg.lengths = cfg.lengths.map((n) => {
-        const v = Number(n);
-        if (!Number.isFinite(v) || !Number.isInteger(v) || v <= 0 || v > MAX_INPUT_CHARS) {
-          throw new Error('lengths 每项必须是 1..' + MAX_INPUT_CHARS + ' 的整数');
+    // 每个模式独立解析：本模式的列表 → 旧配置的共用档位 → 默认档位。
+    // 已启用的模式必须使用合法的显式列表；未启用的模式不阻断运行。
+    const rawLengthsByMode = cfg.lengthsByMode || {};
+    const prefillOn = cfg.modes.indexOf('prefill') >= 0;
+    const decodeOnMode = cfg.modes.indexOf('decode') >= 0;
+    const resolveLengths = (mode, enabled) => {
+      try {
+        if (Object.prototype.hasOwnProperty.call(rawLengthsByMode, mode)) {
+          const own = rawLengthsByMode[mode];
+          const name = 'lengthsByMode.' + mode;
+          if (!Array.isArray(own) || !own.length) throw new Error(name + ' 必须是非空数组');
+          return normalizeLengths(own, name);
         }
-        return v;
-      });
-    } else {
-      cfg.lengths = [2048, 8192, 32768];
-    }
+        if (Array.isArray(cfg.lengths) && cfg.lengths.length) return normalizeLengths(cfg.lengths, 'lengths');
+      } catch (e) {
+        if (enabled) throw e;
+      }
+      return DEFAULT_LENGTHS.slice();
+    };
+    cfg.lengthsByMode = {
+      prefill: resolveLengths('prefill', prefillOn),
+      decode: resolveLengths('decode', decodeOnMode),
+    };
+    // 旧字段镜像：单模式时就是该模式自己的档位；两个模式都测时取 Decode 那组。
+    cfg.lengths = decodeOnMode ? cfg.lengthsByMode.decode : cfg.lengthsByMode.prefill;
     if (Array.isArray(cfg.categories) && cfg.categories.length) {
       if (cfg.categories.length > categories.length) throw new Error('categories 数量超出可用分类');
       const valid = cfg.categories.filter((id) => !!getCategory(id));
@@ -2223,10 +2259,12 @@
     // 组内所有请求（含预热）复用同一 prompt，服务端前缀缓存才能命中
     const decodeLadder = {};
     if (cfg.modes.indexOf('decode') >= 0) {
+      // 只按 Decode 自己的档位造前缀文本（Prefill 档位与它无关）
+      const decodeLens = lengthsForMode(cfg, 'decode');
       for (const catId of cfg.categories) {
         const instr = instructionOfCategory(catId);
         let maxBudget = 0;
-        for (const len of cfg.lengths) {
+        for (const len of decodeLens) {
           maxBudget = Math.max(maxBudget, len - instr.length - DECODE_CTX_LEAD.length - 8);
         }
         if (maxBudget >= 128) decodeLadder[catId] = generatePrefillContext(maxBudget);
@@ -2352,10 +2390,12 @@
     // prefill 走 eager、缓存是故意要冷的，全程只需一条最长档位的长 Prefill（固定 c1）来热连接与首个请求路径。
     // 档位口径：勾选跳过时取「实际会跑的最长 Prefill 档」，不会在被跳过的档位上白跑一条；
     // 强制运行时所有组都会跑，取配置里的最长档。Decode 仍取最短档（预算随档位单调增长，两者等价）。
-    const warmLens = cfg.lengths && cfg.lengths.length ? cfg.lengths : [2048];
-    const warmShortLen = Math.min.apply(null, warmLens);
+    // Prefill 与 Decode 的档位各自独立，预热也各按自己的列表取档。
+    const prefillWarmLens = lengthsForMode(cfg, 'prefill');
+    const decodeWarmLens = lengthsForMode(cfg, 'decode');
+    const warmShortLen = Math.min.apply(null, decodeWarmLens);
     const longestRunnablePrefillLen = () => {
-      const configured = Math.max.apply(null, warmLens);
+      const configured = Math.max.apply(null, prefillWarmLens);
       if (!cfg.skipOverLimit) return configured;
       let best = 0;
       for (const g of runObj.groups) {
@@ -2670,24 +2710,21 @@
     " 基线": " Baseline",
     " 等": " etc",
     "API Key（仅内存）": "API Key (memory only)",
-    "Decode 主值优先项": "Decode primary metric",
     "Decode 任务类别": "Decode task categories",
-    "Decode 请求的 max_tokens。决定生成窗口长度，越大样本越多但耗时越长。它也计入上下文预算（上下文 + max_tokens ≤ 上限）。": "max_tokens for Decode requests. Determines the generation window length: larger values give more samples but take longer. It also counts toward the context budget (context + max_tokens ≤ limit).",
+    "Decode 请求的 max_tokens。决定生成窗口长度，越大样本越多但耗时越长。它也计入上下文预算（并发 ×（Decode 档位上下文 + 该值）≤ 上限）。": "max_tokens for Decode requests. Determines the generation window length: larger values give more samples but take longer. It also counts toward the context budget (concurrency × (Decode level context + this value) ≤ limit).",
     "LLM 测量台": "LLM Bench",
     "LLM 测量台 · Prefill / Decode 基准": "LLM Bench · Prefill / Decode Benchmark",
     "OpenAI 兼容服务的基础地址，通常以 /v1 结尾；请求由浏览器直连，需要服务端允许跨域（CORS）。API Key 只保存在内存里，不写入历史与导出文件。": "Base URL of an OpenAI-compatible service, usually ending in /v1. Requests go directly from the browser, so the server must allow cross-origin access (CORS). The API Key is kept only in memory and never written to history or export files.",
     "Prefill · Decode 基准": "Prefill · Decode benchmark",
     "Prefill · Decode 基准 · v": "Prefill · Decode Benchmark · v",
-    "Prefill 请求的 max_tokens。保持很小（默认 16）：只关心首字延迟，输出越少越能突出 prefill 成本。它也计入上下文预算（上下文 + max_tokens ≤ 上限）。": "max_tokens for Prefill requests. Keep it very small (default 16): only time to first token matters, and less output better highlights the prefill cost. It also counts toward the context budget (context + max_tokens ≤ limit).",
+    "Prefill 请求的 max_tokens。保持很小（默认 16）：只关心首字延迟，输出越少越能突出 prefill 成本。它也计入上下文预算（Prefill 档位上下文 + 该值 ≤ 上限）。": "max_tokens for Prefill requests. Keep it very small (default 16): only time to first token matters, and less output better highlights the prefill cost. It also counts toward the context budget (Prefill level context + this value ≤ limit).",
     "TTFT 均值": "TTFT mean",
     "categories 不同": "categories differ",
     "endpoint 不同": "endpoint differs",
     "lengths 不同": "lengths differ",
-    "temperature 固定 0（采样温度只会带来输出长度抖动）。\nPrefill 每档只发 1 条正式请求，固定 c1（与 Decode 的并发档无关）。\nDecode 每档每组跑 1 轮，一轮 = 该档并发数条同时在飞的请求，样本数由并发档决定。\n预热默认「自动」：Decode 每个实际运行的并发档 1 轮最短档位 + 全程 1 条最长可运行档位 Prefill（c1），不计入统计。": "temperature is fixed at 0 (sampling temperature only adds noise to output length).\nPrefill sends exactly 1 formal request per level, always at c1 (independent of the Decode concurrency levels).\nDecode runs 1 round per group per level; one round = as many in-flight requests as that level's concurrency, so the sample count is set by the concurrency level.\nWarm-up defaults to Auto: 1 round of the shortest context level's Decode for each concurrency level that actually runs, plus 1 longest runnable-level Prefill request (c1) overall, neither counted in the statistics.",
     "usage 统计": "usage statistics",
     "usage：": "usage: ",
     "{ctx} · {m}{c}（{dir}）": "{ctx} · {m}{c} ({dir})",
-    "{hint} 两个开关至少保留一个；同时打开时在同一次运行里一起测，结果按项目分行展示。": "{hint} Keep at least one of the two switches on; when both are on, they are measured together in the same run, with results shown as one row per item.",
     "{m} 随上下文长度变化": "{m} vs context length",
     "{row} · {ctx} · c{c} · TTFT {ttft} · 单路 {single} · 总吞吐 {agg} · n={n}{fail}": "{row} · {ctx} · c{c} · TTFT {ttft} · per-request {single} · aggregate {agg} · n={n}{fail}",
     "、": ", ",
@@ -2700,7 +2737,7 @@
     "不能为空。": "Must not be empty.",
     "不选择": "None",
     "两次运行没有可匹配的分组（上下文档位、Decode 类别或并发档不一致），仅展示参数差异。": "The two runs have no matching groups (context levels, Decode categories, or concurrency levels differ); only parameter differences are shown.",
-    "两项可同时勾选、在同一次运行中一起测量：Prefill 测首字延迟（TTFT），每档只发 1 条、固定 c1；Decode 在同等规模的随机上下文后追加类别指令测生成速度，每档每组跑一轮（并发数即样本数）。上下文档位两边共用，temperature 固定 0。": "Prefill and Decode can both be checked and measured together in one run: Prefill measures time to first token (TTFT) with exactly 1 request per level at c1; Decode appends a category instruction after a same-size random context and measures generation speed, running one round per group per level (the concurrency level is the sample count). Both share the same context levels, and temperature is fixed at 0.",
+    "两项可同时勾选、在同一次运行中一起测量。Prefill 测首字延迟（TTFT），每档只发 1 条、固定 c1；Decode 在随机上下文后追加类别指令测生成速度，每档每组跑一轮（并发数即样本数）。两项的上下文档位独立设置，temperature 固定 0。": "Prefill and Decode can be measured together in one run. Prefill measures time to first token (TTFT) with exactly 1 request per level at c1; Decode appends a category instruction after a random context and measures generation speed, running one round per group per level (the concurrency level is the sample count). Set context levels independently for each mode. Temperature is fixed at 0.",
     "中文": "中文",
     "中等复杂度代码任务，输出结构化程度高；已要求不要思考": "A medium-complexity coding task with highly structured output; thinking was requested to be disabled",
     "代码生成": "Code generation",
@@ -2717,7 +2754,10 @@
     "创意写作": "Creative writing",
     "删除所选": "Delete selected",
     "删除所选（{n}）": "Delete selected ({n})",
-    "勾选 Decode 时请至少选择一个任务类别。": "Select at least one task category when Decode is enabled.",
+    "测量 Decode 时请至少选择一个任务类别。": "Select at least one task category when measuring Decode.",
+    "请至少填写 Prefill 或 Decode 中一个上下文长度档位（留空的项不测量）。": "Enter context levels for at least one of Prefill or Decode; a blank field means that item is not measured.",
+    "留空则不测 Prefill": "Leave blank to skip Prefill",
+    "留空则不测 Decode": "Leave blank to skip Decode",
     "单条请求的最长等待时间，超时记为失败并计入成功率。": "The maximum wait time for a single request; a timeout is recorded as a failure and counted in the success rate.",
     "单路 = 每条请求自身速率的均值（Prefill 用 TTFT 窗口、Decode 用首字到末字），与总吞吐同分母口径。": "Per-request = mean of each request's own rate (Prefill uses the TTFT window, Decode uses first token to last token), using the same denominator basis as aggregate tok/s.",
     "单路 tok/s": "Per-request tok/s",
@@ -2728,7 +2768,6 @@
     "历史：": "History: ",
     "发一条极短请求，探测服务端是否返回 usage token 统计": "Send a very short request to probe whether the server returns usage token statistics",
     "只对比速度：TTFT 越低越好（▲ 为变慢）；速度取该组自身口径——Prefill 组为输入 token/s、Decode 组为输出生成 tok/s（▲ 为变快）。": "Speed-only comparison: lower TTFT is better (▲ means slower); speed uses each group's own measure — input tokens/s for Prefill groups and output generation tok/s for Decode groups (▲ means faster).",
-    "可多选": "Multiple selection allowed",
     "可展开列表选择，或直接输入 ID": "Expand the list to choose, or type an ID directly",
     "可用模型列表": "Available models",
     "可选": "Optional",
@@ -2814,7 +2853,7 @@
     "模型 ID。点右侧箭头可展开 /models 返回的列表，也可直接手动输入。": "Model ID. Click the arrow on the right to expand the list returned by /models, or type it in manually.",
     "模型服务的上下文窗口（tokens），支持 400K / 1M，与上下文档位同单位；留空不限制。\n超预算判定：Decode 为 并发数 ×（该档上下文 + maxTokens），Prefill 固定为 1 ×（该档上下文 + maxTokens），超过上限即超预算。\n超出的组默认跳过，可勾选右侧「强制运行」照跑。": "The model service's context window (tokens); 400K / 1M are supported, in the same unit as the context levels. Leave empty for no limit.\nOver-budget test: concurrency x (the level's context + maxTokens) for Decode, always 1 x (the level's context + maxTokens) for Prefill; over the limit means over budget.\nGroups over the limit are skipped by default; check Force run on the right to run them anyway.",
     "Decode 每档每组一轮，样本数 = 并发数（Prefill 每档仅 1 条，固定 c1）；单路与总吞吐同分母（忙碌时间 = Σ活跃窗口 ÷ 并发数），故 c1 时两者相等；悬停单元格看 TTFT / 单路 / 总吞吐 / 成功数": "Decode runs one round per group per level, sample count = concurrency (Prefill runs just 1 request per level at c1); per-request and aggregate throughput share the same denominator (busy time = Σ active windows ÷ concurrency), so they are equal at c1; hover a cell to see TTFT / per-request / aggregate / successes",
-    "每类请求 = 随机上下文前缀（用上面的档位）+ 类别指令（深度思考要求先思考，其余要求不要思考）。\n同一类别各档位共用一条随机文本、小档位是大档位的前缀，同组请求复用同一 prompt，跨档位、跨并发都能命中前缀缓存。\n指令只是提示词层面约束，推理模型仍可能产生隐藏思考；服务端的显式 thinking 开关本页面不会发送。\n悬停单个类别可看该类别的说明。": "Each request type = a random context prefix (using the levels above) + a category instruction (Deep thinking asks the model to think first; the others ask it not to think).\nAll context levels within a category share one random text, with smaller levels being prefixes of larger ones; requests in the same group reuse the same prompt, so prefix cache hits occur across context levels and concurrency levels.\nInstructions are only prompt-level constraints; reasoning models may still produce hidden thinking. The server's explicit thinking switch is never sent by this page.\nHover a category to see its description.",
+    "每类请求 = Decode 档位的随机上下文前缀 + 类别指令（深度思考要求先思考，其余要求不要思考）。\n同一类别各档位共用一条随机文本、小档位是大档位的前缀，同组请求复用同一 prompt，跨档位、跨并发都能命中前缀缓存。\n指令只是提示词层面约束，推理模型仍可能产生隐藏思考；服务端的显式 thinking 开关本页面不会发送。\n悬停单个类别可看该类别的说明。": "Each request type = a random context prefix at a Decode level + a category instruction (Deep thinking asks the model to think first; the others ask it not to think).\nAll context levels within a category share one random text, with smaller levels being prefixes of larger ones; requests in the same group reuse the same prompt, so prefix cache hits occur across context levels and concurrency levels.\nInstructions are only prompt-level constraints; reasoning models may still produce hidden thinking. The server's explicit thinking switch is never sent by this page.\nHover a category to see its description.",
     "每组 1 条：该组正式轮之前预热 1 条": "1 per group: warm up 1 request before the group's formal round",
     "没有匹配「{q}」的模型；已输入的 ID 仍会直接用于请求。": "No models match \"{q}\"; the ID you typed will still be used directly in requests.",
     "注：": "Note: ",
@@ -2826,12 +2865,10 @@
     "测量引擎未加载（BENCH_ENGINE_PLACEHOLDER 尚未替换）。界面可正常编辑，集成后即可开始测量。": "The bench engine is not loaded (BENCH_ENGINE_PLACEHOLDER has not been substituted). The interface stays fully editable; measurement can start once it is integrated.",
     "测量结果": "Measurement results",
     "测量配置": "Bench config",
-    "测量项目": "Measurement items",
     "深度思考": "Deep thinking",
     "清空": "Clear",
     "点击标题栏展开 / 收起历史记录": "Click the title bar to expand / collapse history",
     "热力底色按同类可比范围归一（TTFT 全表归一；吞吐按 Prefill / Decode 分别归一）": "Heatmap colors are normalized within the comparable range of the same kind (TTFT normalized across the whole table; throughput normalized separately for Prefill / Decode)",
-    "生成速度 tok/s": "Generation speed tok/s",
     "界面语言": "Interface language",
     "确认删除选中的 {n} 条历史记录？此操作不可撤销。": "Delete the {n} selected history entries? This cannot be undone.",
     "确认清空全部历史记录？": "Clear all history?",
@@ -2843,9 +2880,8 @@
     "自动：正式测试前做一次兼容探测，服务端明确不支持时自动降级。没有 usage 就不估算 token，相关指标显示“—”。": "Auto: runs one compatibility probe before the formal test and degrades automatically if the server clearly doesn't support it. Without usage, tokens are not estimated and the related metrics show \"—\".",
     "自定义 Prompt 不同": "Custom prompt differs",
     "自定义名称 · ": "Custom name · ",
-    "至少保留一个测量项目（Prefill 与 Decode 不能同时关闭）。": "Keep at least one measurement item (Prefill and Decode cannot both be disabled).",
     "至少填写一个 1..32 的并发档位": "Enter at least one concurrency level from 1..32",
-    "至少填写一个 1K–256K 的长度档位（逗号分隔，支持 2K / 16K 简写）。": "Enter at least one length level between 1K and 256K (comma-separated; 2K / 16K shorthands supported).",
+    "至少填写一个 1K–1024K 的长度档位（逗号分隔，支持 2K / 16K 简写）。": "Enter at least one length level between 1K and 1024K (comma-separated; 2K / 16K shorthands supported).",
     "获取模型": "Get models",
     "获取模型中…": "Getting models…",
     "获取模型失败：": "Failed to get models: ",
@@ -2853,8 +2889,11 @@
     "请先填写模型（或点击「获取模型」）再探测 usage。": "Enter a model first (or click \"Get models\") before probing usage.",
     "请填写模型名称。": "Model name must not be empty.",
     "请求 /models 获取可用模型列表": "Request /models to get the available model list",
-    "请求参数": "Request parameters",
-    "请至少勾选一个测量项目。": "Select at least one measurement item.",
+    "公共参数": "Shared parameters",
+    "Prefill / Decode 共用": "shared by Prefill and Decode",
+    "Prefill 设置": "Prefill settings",
+    "Decode 设置": "Decode settings",
+    " 上下文档位：": " context levels: ",
     "超出模型上下文上限": "Exceeds model context window limit",
     "超时（秒）": "Timeout (seconds)",
     "超限跳过": "Skipped: over limit",
@@ -2867,13 +2906,17 @@
     "连接成功，但服务返回 0 个模型（请确认地址是否为 /v1，以及模型服务是否正常）。": "Connected, but the service returned 0 models (check that the address ends in /v1 and that the model service is healthy).",
     "选择记录：{name}": "Select record: {name}",
     "逗号分隔，如 1,2,4。去重升序，每档 1–32，最多 8 档；只作用于 Decode：并发档做最外层，先跑完一档的全部 Decode 组别再进下一档。每档每组一轮，一轮就是该档并发数条同时在飞的请求。Prefill 每档固定只发 1 条（c1），与并发档无关；纯 Prefill 时此字段不生效。": "Comma-separated, e.g. 1,2,4. Deduplicated and sorted ascending, 1-32 per level, up to 8 levels. Applies to Decode only: concurrency levels form the outermost loop, and all Decode groups at one level finish before the next level starts. Each group runs one round per level, and a round is as many in-flight requests as that level's concurrency. Prefill always sends exactly 1 request per level (c1), independent of these levels; with Prefill only, this field has no effect.",
-    "逗号分隔，最多 16 档，每档 1K–256K；可写 2K / 1.5K 或直接写字符数（1K = 1024 字符，1M = 1024K）。\nPrefill 与 Decode 共用同一组档位：Prefill 每档只发 1 条正式请求（c1，每请求重新随机以尽量保持冷缓存）；Decode 用同规模随机上下文做前缀、指令在末尾，且同一类别里小档位就是大档位的字符前缀、同组请求复用同一份上下文，便于命中服务端前缀缓存。": "Comma-separated, up to 16 levels, each 1K–256K; you can write 2K / 1.5K or a plain character count (1K = 1024 characters, 1M = 1024K).\nPrefill and Decode share the same set of levels: Prefill sends exactly 1 formal request per level (c1, re-randomized per request to keep the cache cold); Decode uses a same-size random context as a prefix with the instruction at the end, and within a category smaller levels are character prefixes of larger ones, with requests in the same group reusing the same context to favor server-side prefix cache hits.",
+    "Prefill 的上下文档位，与 Decode 的档位互相独立：逗号分隔，最多 16 档，每档 1K–1024K；可写 2K / 1.5K 或直接写字符数（1K = 1024 字符，1M = 1024K）。每个档位只发 1 条正式请求（固定 c1，每请求重新随机以尽量保持冷缓存）。留空则不测 Prefill；两组都留空无法开始。": "Prefill context levels, independent of the Decode levels: comma-separated, up to 16 levels, each 1K–1024K; you can write 2K / 1.5K or a plain character count (1K = 1024 characters, 1M = 1024K). Each level sends exactly 1 formal request (fixed c1, re-randomized per request to keep the cache cold). Leave it blank to skip Prefill; leaving both blank prevents starting.",
+    "Decode 的上下文档位，与 Prefill 的档位互相独立：逗号分隔，最多 16 档，每档 1K–1024K；可写 2K / 1.5K 或直接写字符数（1K = 1024 字符，1M = 1024K）。Decode 用该规模的随机上下文做前缀、类别指令在末尾；同一类别里小档位是大档位的字符前缀、同组请求复用同一份上下文，便于命中服务端前缀缓存。留空则不测 Decode；两组都留空无法开始。": "Decode context levels, independent of the Prefill levels: comma-separated, up to 16 levels, each 1K–1024K; you can write 2K / 1.5K or a plain character count (1K = 1024 characters, 1M = 1024K). Decode uses a random context of that size as a prefix with the category instruction at the end; within a category smaller levels are character prefixes of larger ones, and requests in the same group reuse the same context to favor server-side prefix cache hits. Leave it blank to skip Decode; leaving both blank prevents starting.",
+    "这一组只作用于 Prefill：用自己的上下文档位，每档 1 条正式请求、固定单并发（c1）；档位留空则不测 Prefill。": "This block applies to Prefill only: it uses its own context levels, one formal request per level at fixed single concurrency (c1); leave its levels blank to skip Prefill.",
+    "这一组只作用于 Decode：用自己的上下文档位、输出上限、并发档与任务类别；档位留空则不测 Decode。": "This block applies to Decode only: it uses its own context levels, output limit, concurrency levels and task categories; leave its levels blank to skip Decode.",
+    "两个模式共用：超时、预热、usage 统计。temperature 固定 0（采样温度只会带来输出长度抖动）。\n预热默认「自动」：Decode 每个实际运行的并发档 1 轮最短档位 + 全程 1 条最长可运行档位 Prefill（c1），不计入统计。": "Shared by both modes: timeout, warm-up and usage statistics. temperature is fixed at 0 (sampling temperature only adds noise to output length).\nWarm-up defaults to Auto: 1 round of the shortest level per Decode concurrency level that actually runs, plus 1 longest runnable-level Prefill request (c1) overall, neither counted in the statistics.",
     "速度 tok/s 均值": "Speed tok/s mean",
     "部分响应缺少完整 usage：token 速度与吞吐显示为 —，可查看请求的字符速率。": "Some responses lack complete usage: token speed and throughput show as —; the character rate of the request is available.",
     "部分结果": "Partial results",
     "配置保存失败（localStorage 不可用）。": "Failed to save config (localStorage unavailable).",
     "长度档位去重后最多 16 档（当前 {n} 档）。": "At most 16 levels after deduplication (currently {n}).",
-    "长度档位含非法值：{list}{more}（每档需为 1K–256K，即 1024–262144 字符，可写成 2K / 16K / 256K，非法档位不会被忽略）。": "Length levels contain invalid values: {list}{more} (each level must be 1K-256K, i.e. 1024-262144 characters; 2K / 16K / 256K shorthands are accepted; invalid levels are not ignored).",
+    "长度档位含非法值：{list}{more}（每档需为 1K–1024K，即 1024–1048576 字符，可写成 2K / 16K / 1024K，非法档位不会被忽略）。": "Length levels contain invalid values: {list}{more} (each level must be 1K-1024K, i.e. 1024-1048576 characters; 2K / 16K / 1024K shorthands are accepted; invalid levels are not ignored).",
     "需为数字。": "Must be a number.",
     "需为整数。": "Must be an integer.",
     "需先获取模型": "Fetch models first",
@@ -2884,7 +2927,6 @@
     "Decode {n} 条（并发档：{lv}）": "Decode {n} request(s) (concurrency levels: {lv})",
     "{mode} 0 条（全部超限跳过）": "{mode} 0 request(s) (all skipped, over the context limit)",
     "；自动预热 {n} 条，不计入统计。": "; automatic warm-up {n} request(s), excluded from statistics.",
-    "首字延迟 TTFT": "Time to first token TTFT",
     "默认名称（模型名 + 时间）· ": "Default name (model name + time) · ",
     "（其中超限跳过 {n}）": ", of which {n} skipped",
     "（另有 {n} 条提示未展开）": "({n} more notices not expanded)",
@@ -2911,15 +2953,12 @@
     "{n} 档": "{n} levels",
     "上下文": "Context",
     "单元格速度均为 tok/s；C1 只显示一个速度。": "All rates are in tok/s. C1 shows one rate.",
-    "并发 > 1：单路在上，Σ 总吞吐在下。": "Concurrency > 1: per-request above, Σ aggregate below.",
-    "并发 > 1：Σ 总吞吐在上，单路在下。": "Concurrency > 1: Σ aggregate above, per-request below.",
+    "并发 > 1：左 = 单路，右 = 总吞吐。": "Concurrency > 1: left = per-request, right = aggregate.",
     "速度 {v} tok/s": "Rate {v} tok/s",
     "低": "Low",
     "全部失败": "All failed",
     "全部超限跳过": "All skipped: over limit",
     "单路 {v} tok/s": "per-request {v} tok/s",
-    "单路 {v}": "per-request {v}",
-    "单路优先": "Per-request first",
     "失败 {n}": "{n} failed",
     "实际 prompt tokens ÷ TTFT；TTFT 以秒计。": "Actual prompt tokens ÷ TTFT; TTFT is in seconds.",
     "尚无测量数据。运行后给出 Prefill 有效吞吐与 Decode 并发矩阵。": "No measurement data yet. After a run you get Prefill effective throughput and Decode concurrency matrices.",
@@ -2928,9 +2967,6 @@
     "平均 TTFT（秒）": "Mean TTFT (s)",
     "待测": "Pending",
     "总吞吐 {v} tok/s": "aggregate {v} tok/s",
-    "总吞吐优先": "Aggregate first",
-    "大号数字显示单路均值 tok/s，总吞吐以小字显示在下方": "Show per-request mean tok/s as the large number, aggregate throughput below in smaller type",
-    "大号数字显示 Σ 总吞吐，单路均值以小字显示在下方": "Show Σ aggregate throughput as the large number, per-request mean below in smaller type",
     "总吞吐颜色图例：低到高": "Aggregate throughput color legend: low to high",
     "成功 {ok}/{n}": "success {ok}/{n}",
     "暂无可用数据": "No usable data",
@@ -2948,8 +2984,8 @@
     "超限跳过：{r}": "Skipped (over limit): {r}",
     "输入长度": "Input length",
     "进行中": "Running",
-    "进行中 {done}/{planned}": "running {done}/{planned}",
-    "颜色按全部 Decode 组的总吞吐归一；描边 = 全局最佳总吞吐。悬停单元格看 TTFT 与成功数。": "Colors are normalized across all Decode groups' aggregate throughput; the outline marks the global best. Hover a cell for TTFT and success counts.",
+    "进行中 {done} / {planned}": "running {done} / {planned}",
+    "颜色按全部 Decode 组的总吞吐归一；描边 = 全局最佳总吞吐；悬停单元格看 TTFT、成功 / 失败数与缺失原因。": "Colors are normalized across all Decode groups' aggregate throughput; the outline marks the global best. Hover a cell for TTFT, success / failure counts, and the reason for missing values.",
     "高": "High"
   };
 </script>
@@ -2969,7 +3005,6 @@
   ];
 
   var MODE_LABEL = { prefill: "Prefill", decode: "Decode" };
-  var MODE_HINT = "两项可同时勾选、在同一次运行中一起测量：Prefill 测首字延迟（TTFT），每档只发 1 条、固定 c1；Decode 在同等规模的随机上下文后追加类别指令测生成速度，每档每组跑一轮（并发数即样本数）。上下文档位两边共用，temperature 固定 0。";;
 
   var LS_HIST = "llm-bench-history-v1";
   var LS_CFG = "llm-bench-config-v1";
@@ -2977,14 +3012,12 @@
 
   var state = {
     lang: "zh",                   // 界面语言：zh / en（中文原文即 i18n key）
-    modes: ["prefill", "decode"],   // 可同时勾选，一并测量
     run: null,
     controller: null,
     running: false,
     multiConc: false,    // 本次 run 是否存在多个并发档（影响组名展示）
     history: [],
     histExpanded: false,     // 历史区域整体展开状态（列表限高 5 条）
-    decodePrimary: "single", // Decode c>1 主值口径：single = 单路均值 / agg = Σ 总吞吐（默认单路）
     histSel: {},             // 历史记录多选（按条目 id），用于批量删除
     baselineId: "",
     viewing: null, // 展示历史时的 run
@@ -3012,7 +3045,7 @@
   var LS_LANG = "llm-bench-lang-v1";
   var EN = window.LLMBENCH_I18N || {};
   var DOC_TITLE = "LLM 测量台 · Prefill / Decode 基准";
-  var NO_I18N = ["statusText", "topDone", "topWall", "lenNote", "planNote", "cats",
+  var NO_I18N = ["statusText", "topDone", "topWall", "lenNotePrefill", "lenNoteDecode", "cats",
     "usageChip", "bannerWarnText", "resultsOverview", "runWarnList", "cmpNote", "errors",
     "histCount", "histList", "baselineSel", "viewingText", "engineVersion", "btnDelSel", "btnHistToggle",
     "cfgSaved"];
@@ -3092,7 +3125,7 @@
   }
   // 切换语言后重建所有 JS 生成的区域（含运行中的视图、历史列表与对比面板）
   function rerenderI18n() {
-    syncModes(); updateEmptyMode(); renderCats(); updateLenNote(); updatePlanNote();
+    updateEmptyMode(); renderCats(); updateLenNote(); validate();
     renderModelMenu(); $("errors").innerHTML = "";
     $("modelToggle").title = t(modelIds().length ? "展开模型列表" : "需先获取模型");
     syncHistUi(); renderHistory();
@@ -3213,7 +3246,7 @@
     var m = /^(\d+(?:\.\d+)?)\s*([km])?$/i.exec(p);
     if (!m) return NaN;
     var n = Math.round(Number(m[1]) * (m[2] ? LEN_UNITS[m[2].toLowerCase()] : 1));
-    return (isFinite(n) && n >= 1024 && n <= 262144) ? n : NaN;
+    return (isFinite(n) && n >= LEN_UNITS.k && n <= LEN_UNITS.m) ? n : NaN;
   }
   function parseLengthsStrict(s) {
     var raw = String(s == null ? "" : s).split(/[\s,，、]+/);
@@ -3225,19 +3258,28 @@
       if (seen[n]) return; seen[n] = 1; vals.push(n);
     });
     var err = null;
-    if (bad.length) err = t("长度档位含非法值：{list}{more}（每档需为 1K–256K，即 1024–262144 字符，可写成 2K / 16K / 256K，非法档位不会被忽略）。",
+    if (bad.length) err = t("长度档位含非法值：{list}{more}（每档需为 1K–1024K，即 1024–1048576 字符，可写成 2K / 16K / 1024K，非法档位不会被忽略）。",
       { list: bad.slice(0, 6).join(listSep()), more: bad.length > 6 ? t(" 等") : "" });
-    else if (!vals.length) err = t("至少填写一个 1K–256K 的长度档位（逗号分隔，支持 2K / 16K 简写）。");
+    else if (!vals.length) err = t("至少填写一个 1K–1024K 的长度档位（逗号分隔，支持 2K / 16K 简写）。");
     else if (vals.length > 16) err = t("长度档位去重后最多 16 档（当前 {n} 档）。", { n: vals.length });
     vals.sort(function (a, b) { return a - b; });
     return { values: vals, error: err };
   }
+  // 上下文档位按模式各有一个输入框：Prefill 与 Decode 各用各的，互不继承
+  function lenFieldId(mode) { return mode === "prefill" ? "lengthsPrefill" : "lengthsDecode"; }
+  function readLengthsByMode() {
+    var out = {};
+    ["prefill", "decode"].forEach(function (m) { out[m] = parseLengths($(lenFieldId(m)).value); });
+    return out;
+  }
   function updateLenNote() {
-    var note = $("lenNote"); if (!note) return;
-    var pl = parseLengthsStrict($("lengths").value);
-    note.textContent = pl.values.length
-      ? t("实际档位：") + pl.values.map(function (n) { return fmtCtx(n); }).join(" / ")
-      : "";
+    ["prefill", "decode"].forEach(function (m) {
+      var note = $(m === "prefill" ? "lenNotePrefill" : "lenNoteDecode"); if (!note) return;
+      var pl = parseLengthsStrict($(lenFieldId(m)).value);
+      note.textContent = pl.values.length
+        ? t("实际档位：") + pl.values.map(function (n) { return fmtCtx(n); }).join(" / ")
+        : "";
+    });
   }
   function parseLengths(s) { return parseLengthsStrict(s).values; }
   function selectedCats() {
@@ -3257,18 +3299,23 @@
 
   function validate() {
     var errs = [];
-    var modes = checkedModes();
-    if (!modes.length) errs.push(t("请至少勾选一个测量项目。"));
+    // 启用哪些测量项完全由各自的档位输入决定：留空 = 不测该项；填了内容就是启用，
+    // 写得不符合格式属于校验错误，不会被当作“跳过”。
+    var modes = activeModes();
+    if (!modes.length) errs.push(t("请至少填写 Prefill 或 Decode 中一个上下文长度档位（留空的项不测量）。"));
     if (!$("endpoint").value.trim()) errs.push(t("服务地址不能为空。"));
     if (!$("model").value.trim()) errs.push(t("请填写模型名称。"));
 
-    var lengths = [];
+    // 每个模式只校验自己那块档位：留空的模式不参与校验，也不会阻断另一项
     updateLenNote();
-    var pl = parseLengthsStrict($("lengths").value);
-    lengths = pl.values;
-    if (pl.error) errs.push(pl.error);
-    if (modes.indexOf("decode") >= 0 && !selectedCats().length) errs.push(t("勾选 Decode 时请至少选择一个任务类别。"));
-    // 并发档只作用于 Decode；纯 Prefill 固定 c1，根本不解析这个无关字段（也不会因它禁用而报错）
+    var lengthsByMode = {};
+    modes.forEach(function (m) {
+      var pl = parseLengthsStrict($(lenFieldId(m)).value);
+      if (pl.error) errs.push((m === "prefill" ? "Prefill" : "Decode") + t(" 上下文档位：") + pl.error);
+      if (pl.values.length) lengthsByMode[m] = pl.values;
+    });
+    if (modes.indexOf("decode") >= 0 && !selectedCats().length) errs.push(t("测量 Decode 时请至少选择一个任务类别。"));
+    // 并发档只作用于 Decode；未测 Decode 时不解析这个无关字段
     var conc = modes.indexOf("decode") >= 0 ? parseConcurrencyField() : { levels: [1], error: null };
     if (conc.error) errs.push(conc.error);
     if (modes.indexOf("prefill") >= 0) numField(errs, "maxTokensPrefill", 1, 32768, "maxTokens · Prefill", true);
@@ -3278,11 +3325,10 @@
     try { ctxLimit = B && B.parseContextLimit ? B.parseContextLimit($("maxContext").value) : 0; }
     catch (e) { errs.push((e && e.message ? e.message : String(e)) + "。"); ctxLimit = 0; }
 
-    updatePlanNote(conc.levels, lengths, ctxLimit);
     var ul = $("errors"); ul.innerHTML = "";
     if (errs.length) { ul.classList.add("show"); errs.forEach(function (m) { ul.appendChild(el("li", { text: m })); }); }
     else ul.classList.remove("show");
-    return { ok: !errs.length, lengths: lengths, concurrencyLevels: conc.levels, maxContextTokens: ctxLimit };
+    return { ok: !errs.length, lengthsByMode: lengthsByMode, concurrencyLevels: conc.levels, maxContextTokens: ctxLimit };
   }
 
   function fallbackConcurrencyLevels(s) {
@@ -3312,84 +3358,21 @@
     catch (e) { return 0; }
   }
 
-  // 计划提示的唯一口径：正式条数、跳过组数、预热条数全部来自同一次 B.createPlan，
-  // 避免这里和执行侧各自乘一遍并发档而漂移。
-  function updatePlanNote(levels, lengths, ctxLimit) {
-    var note = $("planNote"); if (!note) return;
-    var modes = checkedModes();
-    var hasDec = modes.indexOf("decode") >= 0, hasPre = modes.indexOf("prefill") >= 0;
-    var force = !!($("forceOverLimit") && $("forceOverLimit").checked);
-    // 并发档只作用于 Decode；纯 Prefill 固定 c1，不读取该字段
-    var lv = hasDec ? ((levels && levels.length) ? levels : parseConcurrencyField().levels) : [1];
-    if (!lengths || !lengths.length) lengths = parseLengths($("lengths").value);
-    var cats = hasDec ? selectedCats() : [];
-    var limit = ctxLimit == null ? safeCtxLimit() : ctxLimit;
-    var mtPre = Number($("maxTokensPrefill").value), mtDec = Number($("maxTokensDecode").value);
-    // 输入还不完整（无档位 / 无模式 / Decode 无类别 / 并发档非法 / maxTokens 未填）时不建组：
-    // 提示留空交给 errors 说明，绝不让 createPlan 的默认值凭空造出档位或类别。
-    if (!lengths.length || !modes.length || !lv || !lv.length ||
-        (hasPre && (!isFinite(mtPre) || mtPre <= 0)) ||
-        (hasDec && (!cats.length || !isFinite(mtDec) || mtDec <= 0))) {
-      note.innerHTML = "";
-      return;
-    }
-    var plan;
-    try {
-      plan = B.createPlan({
-        modes: modes, lengths: lengths, categories: cats,
-        concurrencyLevels: lv, concurrency: lv[lv.length - 1], rounds: 1,
-        maxContextTokens: limit,
-        maxTokensByMode: { prefill: mtPre, decode: mtDec }
-      });
-    } catch (e) { note.innerHTML = ""; return; }
-
-    var over = plan.filter(function (g) { return g.overLimit; }).length;
-    // 跳过与否决定「实际会跑」的组：勾选强制运行时全部计入
-    var active = force ? plan : plan.filter(function (g) { return !g.overLimit; });
-    var preGroups = active.filter(function (g) { return g.mode === "prefill"; });
-    var decGroups = active.filter(function (g) { return g.mode === "decode"; });
-    var preReqs = preGroups.reduce(function (a, g) { return a + g.planned; }, 0);
-    var decLv = Array.from(new Set(decGroups.map(function (g) { return g.concurrency; })));
-    var decSum = decLv.reduce(function (a, b) { return a + b; }, 0);
-    var decReqs = decGroups.reduce(function (a, g) { return a + g.planned; }, 0);
-    var reqs = preReqs + decReqs;
-
-    var parts = [];
-    if (hasPre) parts.push(preReqs
-      ? t("Prefill {n} 条（每档 1 条，固定 c1）", { n: preReqs })
-      : t("{mode} 0 条（全部超限跳过）", { mode: MODE_LABEL.prefill }));
-    if (hasDec) parts.push(decReqs
-      ? t("Decode {n} 条（并发档：{lv}）",
-          { n: decReqs, lv: decLv.join(listSep()) })
-      : t("{mode} 0 条（全部超限跳过）", { mode: MODE_LABEL.decode }));
-    var txt = t("预计正式请求 {reqs} 条：", { reqs: reqs }) + parts.join(t(" + "));
-
-    // 预热：与执行侧一致——group = 每个实际运行的组 1 条；auto = 每个实际运行的 Decode 并发档
-    // 一轮（该档并发数条）+ 全程 1 条 Prefill（c1）
-    var wm = ($("warmupMode") && $("warmupMode").value) || "auto";
-    var preWarm = preReqs ? 1 : 0;
-    var warmTxt;
-    if (wm === "off") warmTxt = t("；未启用预热。");
-    else if (wm === "group") warmTxt = t("；预热 {n} 条（每组正式轮之前 1 条，不计入统计）。", { n: active.length });
-    else if (!decSum) warmTxt = t("；自动预热 {n} 条，不计入统计。", { n: preWarm });
-    else warmTxt = t("；预热 {n} 条（自动：Decode 每个实际运行的并发档 1 轮最短档位{pre}，不计入统计）。",
-      { n: decSum + preWarm, pre: preWarm ? t(" + 全程 1 条最长可运行档位 Prefill（c1）") : "" });
-    txt += warmTxt;
-
-    if (decLv.length > 1) txt += t("并发档只作用于 Decode：先跑完一档并发的全部 Decode 组别。");
-    if (over) {
-      txt += force
-        ? t(" 上限 {lim}：已勾选强制运行，{over} 个超限组仍会执行。", { lim: fmtCtx(limit), over: over })
-        : t(" 上限 {lim}：<b>{over} 个组将因“并发 ×（上下文 + maxTokens）> 上限”跳过</b>（跳过组不发请求）。", { lim: fmtCtx(limit), over: over });
-    }
-    note.innerHTML = txt;
-  }
-
-  function buildConfig(lengths) {
-    var modes = checkedModes();
+  function buildConfig(lengthsByMode) {
+    var modes = activeModes();
+    var lbm = lengthsByMode || readLengthsByMode();
     // 并发档只作用于 Decode：纯 Prefill 固定 c1，不读取并发输入（解析失败时也退回 c1，校验已在 validate 拦下）
     var conc = modes.indexOf("decode") >= 0 ? parseConcurrencyField() : null;
     var levels = (conc && conc.levels) || [1];
+    // 只提交启用中的模式的参数：隐藏 / 关掉的那一块即使留空或写错，也不会挡住本次运行，
+    // 引擎会为缺失的模式补默认值（不借用另一模式的档位或 maxTokens）。
+    var mtByMode = {};
+    if (modes.indexOf("prefill") >= 0) mtByMode.prefill = Number($("maxTokensPrefill").value);
+    if (modes.indexOf("decode") >= 0) mtByMode.decode = Number($("maxTokensDecode").value);
+    // 档位同理：只提交启用中的模式，未启用的一方由引擎补默认值（绝不借用另一模式的列表）
+    var lbmOut = {};
+    if (modes.indexOf("prefill") >= 0) lbmOut.prefill = lbm.prefill || [];
+    if (modes.indexOf("decode") >= 0) lbmOut.decode = lbm.decode || [];
     var cfg = {
       endpoint: $("endpoint").value.trim(),
       apiKey: $("apiKey").value,
@@ -3399,10 +3382,7 @@
       rounds: 1,
       concurrencyLevels: levels,
       concurrency: levels[levels.length - 1],
-      maxTokensByMode: {
-        prefill: Number($("maxTokensPrefill").value),
-        decode: Number($("maxTokensDecode").value)
-      },
+      maxTokensByMode: mtByMode,
       temperature: 0,
       warmupMode: ($("warmupMode") && $("warmupMode").value) || "auto",
       warmups: ($("warmupMode") && $("warmupMode").value) === "group" ? 1 : 0,
@@ -3410,39 +3390,18 @@
       usageMode: $("usageMode").value,
       maxContextTokens: safeCtxLimit(),
       skipOverLimit: !$("forceOverLimit").checked,
-      lengths: lengths || parseLengths($("lengths").value)
+      // 引擎按模式建组，并在保存结果时生成旧字段镜像。
+      lengthsByMode: lbmOut
     };
     cfg.categories = selectedCats();
     return cfg;
   }
 
-  // ---------- modes（可多选） ----------
-  function checkedModes() {
-    return ["prefill", "decode"].filter(function (m) { return state.modes.indexOf(m) >= 0; });
-  }
-  function toggleMode(mode) {
-    var i = state.modes.indexOf(mode);
-    if (i >= 0) { if (state.modes.length === 1) return; state.modes.splice(i, 1); }
-    else state.modes.push(mode);
-    syncModes();
-  }
-  function syncModes() {
-    var on = checkedModes();
-    document.querySelectorAll(".sw input[data-mode]").forEach(function (cb) {
-      var active = on.indexOf(cb.getAttribute("data-mode")) >= 0;
-      cb.checked = active;
-      cb.closest(".sw").classList.toggle("on", active);
-    });
-    var modeTip = t("{hint} 两个开关至少保留一个；同时打开时在同一次运行里一起测，结果按项目分行展示。", { hint: t(MODE_HINT) });
-    document.querySelectorAll(".sw-row .sw").forEach(function (s) { s.setAttribute("title", modeTip); });
-    var dec = on.indexOf("decode") >= 0;
-    $("secDecode").classList.toggle("hide", !dec);
-    $("rowMaxPrefill").classList.toggle("hide", on.indexOf("prefill") < 0);
-    $("rowMaxDecode").classList.toggle("hide", !dec);
-    // 并发档只作用于 Decode：纯 Prefill 时禁用输入（保留已填值），避免无关字段参与校验
-    if ($("concurrency")) $("concurrency").disabled = !dec;
-    validate();
-    if (!state.run && !state.viewing) renderEmpty();
+  // ---------- modes ----------
+  // 启用哪些测量项只看档位输入：trim 后非空 = 启用（格式错误交给 validate 报错），
+  // 留空 = 跳过该项；两块都留空时 validate 会给出可操作的提示。
+  function activeModes() {
+    return ["prefill", "decode"].filter(function (m) { return $(lenFieldId(m)).value.trim() !== ""; });
   }
   function updateEmptyMode() {
     $("topDone").innerHTML = "0<small>/0</small>"; $("topWall").textContent = "—";
@@ -3463,14 +3422,13 @@
       chk.setAttribute("aria-label", t(c.name));
       if (c.description) { box.setAttribute("title", t(c.description)); chk.setAttribute("title", t(c.description)); }
       if (sel.indexOf(c.id) >= 0) { chk.checked = true; box.classList.add("on"); }
-      chk.addEventListener("change", function () { box.classList.toggle("on", chk.checked); updatePlanNote(); });
+      chk.addEventListener("change", function () { box.classList.toggle("on", chk.checked); validate(); });
       var info = el("div", { "class": "c-body" }, [
         el("div", { "class": "c-name", text: t(c.name) })
       ]);
       box.appendChild(chk); box.appendChild(info);
       wrap.appendChild(box);
     });
-    updatePlanNote();
   }
   // ---------- model dropdown（自绘，替代原生 datalist）----------
   function modelIds() { return Array.isArray(state.models) ? state.models : []; }
@@ -3530,7 +3488,7 @@
     clearRunTimer(); state._pendingRun = null;
     state._viewFp = ""; state._warnFp = "";
     var gen = ++state._runGen;
-    var cfg = buildConfig(v.lengths);
+    var cfg = buildConfig(v.lengthsByMode);
     state.liveStartedAt = performance.now();
     state.controller = new AbortController();
     setRunning(true);
@@ -3669,7 +3627,7 @@
   var probeResult = null;
   var usageLabel = "未探测";   // usage chip 文案（i18n 需要 key，不直接拼 innerHTML）
   function buildConfigSafe() {
-    return { endpoint: $("endpoint").value.trim(), apiKey: $("apiKey").value, model: $("model").value.trim(), modes: checkedModes(), mode: checkedModes()[0], usageMode: $("usageMode").value, timeoutMs: timeoutMs() };
+    return { endpoint: $("endpoint").value.trim(), apiKey: $("apiKey").value, model: $("model").value.trim(), usageMode: $("usageMode").value, timeoutMs: timeoutMs() };
   }
 
   function clearErrorState() { warn(""); }
@@ -3840,10 +3798,13 @@
       if (cr) bits.push(t("速度 {v} tok/s", { v: cr.kind === "single" ? fmt(cr.v, 1) : fmtInt(cr.v) }));
     } else {
       if (numOk(gs.speedMean)) bits.push(t("单路 {v} tok/s", { v: fmt(gs.speedMean, 1) }));
-      if (numOk(gs.aggTps)) bits.push(t("总吞吐 {v} tok/s", { v: fmtInt(gs.aggTps) }));
+      if (numOk(gs.aggTps)) bits.push(t("总吞吐 {v} tok/s", { v: g.mode === "decode" ? fmt(gs.aggTps, 1) : fmtInt(gs.aggTps) }));
     }
     bits.push(t("成功 {ok}/{n}", { ok: gs.success, n: gs.total }));
-    if (g.status === "running") bits.push(t("进行中 {done}/{planned}", { done: gs.completed, planned: gs.planned != null ? gs.planned : gs.total }));
+    var failed = Math.max(0, gs.completed - gs.success);
+    if (failed > 0) bits.push(t("失败 {n}", { n: failed }));
+    if (gs.success > 0 && !numOk(gs.speedMean) && !numOk(gs.aggTps)) bits.push(rateMissingText(gs));
+    if (g.status === "running") bits.push(t("进行中 {done} / {planned}", { done: gs.completed, planned: gs.planned != null ? gs.planned : gs.total }));
     else if (g.status === "pending") bits.push(t("待测"));
     else if (g.status === "skipped") bits.push(t("超限跳过：{r}", { r: loc(g.skipReason || g.overReason) || t("超出模型上下文上限") }));
     else if (g.status === "failed" || (g.status === "completed" && !gs.success && gs.completed)) {
@@ -3974,6 +3935,7 @@
     rows.forEach(function (row) {
       var g = row.group, gs = groupStat(g, g.mode);
       var tr = el("tr");
+      if (g.status === "running") tr.classList.add("result-running");
       var th = el("th", { scope: "row", text: fmtCtx(row.ctx) });
       if (row.c !== 1) {
         fallbackC = true;
@@ -3991,7 +3953,6 @@
         rate.appendChild(el("span", { "class": "result-prefill-number", text: fmtInt(gs.speedMean) }));
       } else {
         var miss = gs.success > 0 ? rateMissingText(gs) : "";
-        if (miss) detail += " · " + miss;
         var num = el("span", { "class": "result-prefill-number",
           text: gs.success > 0 ? "—"
             : g.status === "skipped" ? t("超限跳过") : g.status === "pending" ? t("待测")
@@ -4039,39 +4000,11 @@
       return { id: id, groups: dec.filter(function (g) { return (g.category == null ? "" : String(g.category)) === id; }) };
     });
   }
-  function decodeRatePrimary() { return state.decodePrimary === "agg" ? "agg" : "single"; }
-  // 头部说明随当前口径变化；c1 只有一个速度，不涉及主/次之分
+  // 头部说明：c>1 单元格左侧单路、右侧总吞吐；c1 只有一个速度
   function decodeMainHint(multi) {
     var hint = t("单元格速度均为 tok/s；C1 只显示一个速度。");
     if (!multi) return hint;
-    return hint + " " + (decodeRatePrimary() === "agg"
-      ? t("并发 > 1：Σ 总吞吐在上，单路在下。")
-      : t("并发 > 1：单路在上，Σ 总吞吐在下。"));
-  }
-  function setDecodeRate(mode) {
-    if (mode !== "single" && mode !== "agg") return;
-    if (decodeRatePrimary() === mode) return;
-    state.decodePrimary = mode;
-    saveUiState();
-    invalidateView();
-    var r = state.viewing || state._pendingRun || state.run;
-    if (r) renderRun(r); else renderEmpty();
-    // 重建后把焦点还给同一口径按钮，键盘操作不丢位置（滚动由 renderOverview 恢复）
-    var ov = $("resultsOverview");
-    var fb = ov ? ov.querySelector('.result-rate-btn[data-rate="' + mode + '"]') : null;
-    if (fb) { try { fb.focus({ preventScroll: true }); } catch (e) { fb.focus(); } }
-  }
-  function buildDecodeRateToggle() {
-    var wrap = el("div", { "class": "result-rate-toggle", role: "group", "aria-label": t("Decode 主值优先项") });
-    [["single", t("单路优先"), t("大号数字显示单路均值 tok/s，总吞吐以小字显示在下方")],
-      ["agg", t("总吞吐优先"), t("大号数字显示 Σ 总吞吐，单路均值以小字显示在下方")]].forEach(function (p) {
-      var on = decodeRatePrimary() === p[0];
-      var btn = el("button", { type: "button", "class": "result-rate-btn" + (on ? " on" : ""),
-        "data-rate": p[0], "aria-pressed": on ? "true" : "false", text: p[1], title: p[2] });
-      btn.addEventListener("click", function () { setDecodeRate(p[0]); });
-      wrap.appendChild(btn);
-    });
-    return wrap;
+    return hint + " " + t("并发 > 1：左 = 单路，右 = 总吞吐。");
   }
   function buildDecodePanel(run) {
     var panel = el("div", { "class": "result-panel" });
@@ -4091,15 +4024,17 @@
     head.appendChild(legend);
     var cats = decodeCats(run);
     head.appendChild(el("span", { "class": "result-badge", text: t("{n} 个类别", { n: cats.length }) }));
-    // 只有存在 c>1 的列才有主值口径可切换；c1-only 与 mixed 里的 c1 单元保持单值
-    if (multi) head.appendChild(buildDecodeRateToggle());
     panel.appendChild(head);
 
-    var bestAgg = null, bestKey = null;
+    var bestAgg = null, bestKey = null, pairChars = 0;
     function cellKey(g) { return [g.category == null ? "" : g.category, gCtx(g), gConc(g)].join("|"); }
+    function cellRate(v) { return numOk(v) ? fmt(v, 1) : "—"; }
     dec.forEach(function (g) {
-      var v = groupStat(g, g.mode).aggTps;
+      var gs = groupStat(g, g.mode), v = gs.aggTps;
       if (numOk(v) && (!numOk(bestAgg) || v > bestAgg)) { bestAgg = v; bestKey = cellKey(g); }
+      if (gConc(g) > 1 && gs.success > 0) {
+        pairChars = Math.max(pairChars, 2 * Math.max(cellRate(gs.speedMean).length, cellRate(v).length) + 3);
+      }
     });
 
     cats.forEach(function (cat) {
@@ -4120,8 +4055,14 @@
         "data-matrix": "decode:" + cat.id,
         "aria-label": t("{cat} · 上下文 × 并发矩阵", { cat: itemLabel(sample) }) });
       var table = el("table", { "class": "result-matrix" });
+      table.style.setProperty("--result-column-count", concs.length);
+      table.style.setProperty("--result-pair-chars", pairChars);
       table.appendChild(el("caption", { "class": "sr-only",
         text: t("{cat} · 上下文 × 并发矩阵", { cat: itemLabel(sample) }) }));
+      var cols = el("colgroup");
+      cols.appendChild(el("col", { "class": "result-context-column" }));
+      cols.appendChild(el("col", { span: concs.length }));
+      table.appendChild(cols);
       var hr = el("tr");
       hr.appendChild(el("th", { scope: "col", text: t("上下文") }));
       concs.forEach(function (c) { hr.appendChild(el("th", { scope: "col", text: "c" + c })); });
@@ -4147,6 +4088,7 @@
           var detail = groupDetail(g, gs, isC1 ? "c1" : undefined);
           td.title = detail; td.setAttribute("aria-label", detail);
           cell = el("div", { "class": "result-cell" });
+          if (g.status === "running") cell.classList.add("result-running");
           var main = el("div", { "class": "result-cell-main" });
           var singleOk = numOk(gs.speedMean), aggOk = numOk(gs.aggTps);
           var hasRate = singleOk || aggOk;
@@ -4157,58 +4099,37 @@
           } else if (g.status === "pending") {
             cell.classList.add("result-cell-empty");
             main.textContent = t("待测");
+          } else if (g.status === "running") {
+            // 运行中：同一行只显示进度（已完成数含失败请求），部分速率与失败数只进 title/aria-label
+            if (!hasRate) cell.classList.add("result-cell-empty");
+            main.textContent = t("进行中 {done} / {planned}", {
+              done: gs.completed, planned: gs.planned != null ? gs.planned : gs.total });
           } else if (g.status === "stopped" && !gs.success) {
             cell.classList.add("result-cell-empty");
             main.textContent = t("已停止");
-          } else if (g.status === "running" && !hasRate) {
-            cell.classList.add("result-cell-empty");
-            main.textContent = t("进行中");
-            cell.appendChild(main);
-            cell.appendChild(el("div", { "class": "result-cell-sub",
-              text: t("{done}/{planned}", { done: gs.success, planned: gs.planned != null ? gs.planned : gs.total }) }));
-            td.appendChild(cell); tr.appendChild(td);
-            return;
           } else if (!gs.success) {
             // 引擎在“全部请求失败”时仍可能把组标成 completed，这里按实际结果说失败
             cell.classList.add("result-cell-empty");
             main.textContent = failed > 0 || g.status === "failed" ? t("失败") : "—";
-            if (failed > 0) {
-              cell.appendChild(main);
-              cell.appendChild(el("div", { "class": "result-cell-sub", text: t("失败 {n}", { n: failed }) }));
-              td.appendChild(cell); tr.appendChild(td);
-              return;
-            }
+          } else if (isC1) {
+            // c1 只有一个速度，保持单值
+            var c1r = c1RateOf(gs);
+            main.textContent = c1r ? (c1r.kind === "single" ? fmt(c1r.v, 1) : fmtInt(c1r.v)) : "—";
+           } else {
+             // c>1 同一行「单路 | 总吞吐」，两侧都保留一位小数；缺失写 —，不用 0 冒充
+             main.classList.add("result-cell-pair");
+             main.appendChild(el("span", { text: cellRate(gs.speedMean) }));
+             main.appendChild(el("span", { "class": "result-cell-divider", text: " | " }));
+             main.appendChild(el("span", { text: cellRate(gs.aggTps) }));
+           }
+          // 热力与描边只按总吞吐（运行中底色仍由 .result-running 的蓝底覆盖）
+          if (aggOk) {
+            cell.style.setProperty("--result-heat", heatVar(bestAgg > 0 ? gs.aggTps / bestAgg : 1));
+            if (bestKey === cellKey(g)) cell.classList.add("result-cell-peak");
           } else {
-            // 有成功请求：主值 = 当前口径（c1 固定单值）；热力与描边只按总吞吐，不随口径改变
-            if (isC1) {
-              var c1r = c1RateOf(gs);
-              main.textContent = c1r ? (c1r.kind === "single" ? fmt(c1r.v, 1) : fmtInt(c1r.v)) : "—";
-            } else if (decodeRatePrimary() === "agg") {
-              main.textContent = aggOk ? "Σ " + fmtInt(gs.aggTps) : "Σ —";
-            } else {
-              main.textContent = singleOk ? fmt(gs.speedMean, 1) : "—";
-            }
-            if (aggOk) {
-              cell.style.setProperty("--result-heat", heatVar(bestAgg > 0 ? gs.aggTps / bestAgg : 1));
-              if (bestKey === cellKey(g)) cell.classList.add("result-cell-peak");
-            } else {
-              cell.style.setProperty("--result-heat", "var(--ro-heat-1)");
-            }
+            cell.style.setProperty("--result-heat", "var(--ro-heat-1)");
           }
           cell.appendChild(main);
-          if (gs.success > 0) {
-            // c>1 另一种口径始终留着（缺失写 —），Σ 始终跟着总吞吐；c1 不再重复 Σ
-            if (!isC1) {
-              if (decodeRatePrimary() === "agg") {
-                cell.appendChild(el("div", { "class": "result-cell-sub",
-                  text: t("单路 {v}", { v: singleOk ? fmt(gs.speedMean, 1) : "—" }) }));
-              } else {
-                cell.appendChild(el("div", { "class": "result-cell-sub", text: "Σ " + (aggOk ? fmtInt(gs.aggTps) : "—") }));
-              }
-            }
-            if (failed > 0) cell.appendChild(el("div", { "class": "result-cell-sub", text: t("失败 {n}", { n: failed }) }));
-            if (!hasRate) cell.appendChild(el("div", { "class": "result-cell-sub", text: rateMissingText(gs) }));
-          }
           td.appendChild(cell);
           tr.appendChild(td);
         });
@@ -4222,7 +4143,7 @@
 
     var foot = el("div", { "class": "result-panel-foot" });
     foot.appendChild(el("div", { "class": "result-panel-sub",
-      text: t("颜色按全部 Decode 组的总吞吐归一；描边 = 全局最佳总吞吐。悬停单元格看 TTFT 与成功数。") }));
+      text: t("颜色按全部 Decode 组的总吞吐归一；描边 = 全局最佳总吞吐；悬停单元格看 TTFT、成功 / 失败数与缺失原因。") }));
     panel.appendChild(foot);
     return panel;
   }
@@ -4238,7 +4159,7 @@
       if (st !== "running" && st !== "pending") ended++;
     }
     var fp = [run.id || "", (run.config && run.config.concurrencyLevels || []).join("/"),
-      groupStatuses, recs.length, ended, run.status, state.lang, decodeRatePrimary()].join("|");
+      groupStatuses, recs.length, ended, run.status, state.lang].join("|");
     if (fp === state._viewFp) return;
     state._viewFp = fp;
 
@@ -4246,7 +4167,7 @@
     // 避免用户正在查看的矩阵被重置（未聚焦时不主动 focus，不抢焦点）。
     var runKey = String(run.id || "") + "|" + state.lang;
     var sameRun = ov.getAttribute("data-run-key") === runKey;
-    var scrollLefts = {}, focusedKey = null, focusedRate = null;
+    var scrollLefts = {}, focusedKey = null;
     if (sameRun) {
       var oldScrolls = ov.querySelectorAll(".result-matrix-scroll[data-matrix]");
       for (var si = 0; si < oldScrolls.length; si++) {
@@ -4256,8 +4177,6 @@
       if (ae && ae.classList) {
         if (ae.classList.contains("result-matrix-scroll") && ae.getAttribute("data-matrix")) {
           focusedKey = ae.getAttribute("data-matrix");
-        } else if (ae.classList.contains("result-rate-btn") && ae.getAttribute("data-rate")) {
-          focusedRate = ae.getAttribute("data-rate");
         }
       }
     }
@@ -4287,10 +4206,6 @@
         if (Object.prototype.hasOwnProperty.call(scrollLefts, key) && scrollLefts[key] > 0) {
           newScrolls[ni].scrollLeft = scrollLefts[key];
         }
-      }
-      if (focusedRate) {
-        var rateBtn = ov.querySelector('.result-rate-btn[data-rate="' + focusedRate + '"]');
-        if (rateBtn) rateBtn.focus({ preventScroll: true });
       }
     }
   }
@@ -4495,14 +4410,13 @@
     del.textContent = sel ? t("删除所选（{n}）", { n: sel }) : t("删除所选");
   }
   function saveUiState() {
-    try { localStorage.setItem(LS_UI, JSON.stringify({ histExpanded: !!state.histExpanded, decodePrimary: decodeRatePrimary() })); }
+    try { localStorage.setItem(LS_UI, JSON.stringify({ histExpanded: !!state.histExpanded })); }
     catch (e) { /* 存储不可用时仅保留本次会话状态 */ }
   }
   function loadUiState() {
     var ui = null;
     try { ui = JSON.parse(localStorage.getItem(LS_UI) || "null"); } catch (e) { ui = null; }
     if (ui && typeof ui.histExpanded === "boolean") state.histExpanded = ui.histExpanded;
-    if (ui && (ui.decodePrimary === "single" || ui.decodePrimary === "agg")) state.decodePrimary = ui.decodePrimary;
   }
   function histModeText(cfg) {
     var ms = cfg && cfg.modes;
@@ -4542,6 +4456,27 @@
     enableExport(!!state.run);
     renderHistory();
   }
+  // 档位对比口径：只比较两份记录都启用的模式（模式差异已由 modes 单独报出），
+  // 避免关闭的模式上的默认值 / 未使用字段制造假的「lengths 不同」。
+  function cfgEnabledModes(cfg) {
+    var ms = cfg && cfg.modes;
+    if (Array.isArray(ms) && ms.length) return ms;
+    var one = cfg && cfg.mode;
+    return (one === "prefill" || one === "decode") ? [one] : [];
+  }
+  function lengthsFingerprint(cfg, onlyModes) {
+    var lb = (cfg && cfg.lengthsByMode) || {};
+    var legacy = cfg && cfg.lengths;
+    var one = function (m) {
+      var v = lb[m];
+      if (Array.isArray(v) && v.length) return v;
+      return (Array.isArray(legacy) && legacy.length) ? legacy : null;
+    };
+    var modes = onlyModes || cfgEnabledModes(cfg);
+    return JSON.stringify(["prefill", "decode"].filter(function (m) {
+      return modes.indexOf(m) >= 0;
+    }).map(one));
+  }
   function hasDecode(cfg) {
     var ms = cfg && cfg.modes;
     return Array.isArray(ms) ? ms.indexOf("decode") >= 0 : (cfg && cfg.mode) === "decode";
@@ -4568,7 +4503,9 @@
     if (concDiff) diffs.push(t("并发档：{b} → {a}", { b: lvB || "—", a: lvA || "—" }));
     if (String(ca.endpoint || "") !== String(cb.endpoint || "")) diffs.push(t("endpoint 不同"));
     if (String(ca.customPrompt || "") !== String(cb.customPrompt || "")) diffs.push(t("自定义 Prompt 不同"));
-    if (JSON.stringify(ca.lengths) !== JSON.stringify(cb.lengths)) diffs.push(t("lengths 不同"));
+    // 档位只比较两份记录共同启用的模式：模式本身的差异由上面的 modes 键单独报出
+    var sharedModes = cfgEnabledModes(ca).filter(function (m) { return cfgEnabledModes(cb).indexOf(m) >= 0; });
+    if (lengthsFingerprint(ca, sharedModes) !== lengthsFingerprint(cb, sharedModes)) diffs.push(t("lengths 不同"));
     if (hasDecode(ca) && JSON.stringify(ca.categories) !== JSON.stringify(cb.categories)) diffs.push(t("categories 不同"));
     if (JSON.stringify(cur.effectivePrompts || null) !== JSON.stringify(b.run.effectivePrompts || null)) diffs.push(t("实际生效 Prompt 不同"));
 
@@ -4646,7 +4583,11 @@
   function saveConfig() {
     try {
       var cfg = {
-        endpoint: $("endpoint").value, modes: checkedModes(), lengths: $("lengths").value,
+        endpoint: $("endpoint").value,
+        // 原样保存两个输入框（含空白）：清空过的字段回读后仍是空白，不会被默认值填回
+        lengthsByMode: { prefill: $("lengthsPrefill").value, decode: $("lengthsDecode").value },
+        // 旧字段镜像：旧存档只有一个共用档位框，保留写入以便回读旧版本配置
+        lengths: $("lengthsDecode").value.trim() ? $("lengthsDecode").value : $("lengthsPrefill").value,
         categories: selectedCats(),
         maxTokensPrefill: $("maxTokensPrefill").value, maxTokensDecode: $("maxTokensDecode").value, concurrency: $("concurrency").value,
         warmupMode: $("warmupMode").value, timeout: $("timeout").value, usageMode: $("usageMode").value, model: $("model").value,
@@ -4663,15 +4604,16 @@
     if (!cfg) return;
     if (cfg.endpoint) $("endpoint").value = cfg.endpoint;
     if (cfg.model) $("model").value = cfg.model;
-    if (cfg.lengths) $("lengths").value = cfg.lengths;
+    // 档位：新存档按模式各读各的；旧存档只有一个共用值，迁移到两块（没有新字段时两边都继承它）
+    var lbm = cfg.lengthsByMode || {};
+    ["prefill", "decode"].forEach(function (m) {
+      var value = typeof lbm[m] === "string" ? lbm[m] : cfg.lengths;
+      if (typeof value === "string") $(lenFieldId(m)).value = value;
+    });
     if (cfg.usageMode && /^(auto|on|off)$/.test(cfg.usageMode)) $("usageMode").value = cfg.usageMode;
-    if (Array.isArray(cfg.modes) && cfg.modes.length) {
-      state.modes = ["prefill", "decode"].filter(function (m) { return cfg.modes.indexOf(m) >= 0; });
-      if (!state.modes.length) state.modes = ["prefill"];
-    } else if (cfg.mode === "prefill" || cfg.mode === "decode") state.modes = [cfg.mode];
+    // 旧的 modes / mode 开关值一律忽略：启用哪些测量项完全由读回的档位内容决定
     if (Array.isArray(cfg.categories) && cfg.categories.length) {
       document.querySelectorAll("#cats input").forEach(function (c) { c.checked = cfg.categories.indexOf(c.value) >= 0; c.closest(".cat").classList.toggle("on", c.checked); });
-      updatePlanNote();
     }
     // 数值参数覆盖 setMode 刚设的默认值（保存的以保存为准）
     ["maxTokensPrefill", "maxTokensDecode", "concurrency", "timeout"].forEach(function (k) {
@@ -4688,23 +4630,9 @@
     Array.prototype.forEach.call(document.querySelectorAll("#langSwitch .lang-btn"), function (b) {
       b.addEventListener("click", function () { setLang(b.getAttribute("data-lang")); });
     });
-    document.querySelectorAll(".sw input[data-mode]").forEach(function (cb) {
-      cb.addEventListener("change", function () {
-        var mode = cb.getAttribute("data-mode");
-        if (state.running) { cb.checked = state.modes.indexOf(mode) >= 0; return; }
-        if (!cb.checked && state.modes.length === 1) {
-          cb.checked = true;
-          warn(t("至少保留一个测量项目（Prefill 与 Decode 不能同时关闭）。"));
-          return;
-        }
-        warn("");
-        toggleMode(mode);
-      });
-    });
     $("btnStart").addEventListener("click", onStart);
 
-    $("maxContext").addEventListener("input", function () { updatePlanNote(null, null); });
-    $("forceOverLimit").addEventListener("change", function () { updatePlanNote(null, null); });
+    $("maxContext").addEventListener("input", validate);
     $("btnStop").addEventListener("click", onStop);
     $("btnConnect").addEventListener("click", onConnect);
     $("btnProbe").addEventListener("click", onProbe);
@@ -4753,7 +4681,7 @@
       if (box && !box.contains(e.target)) setModelOpen(false);
     });
     $("baselineSel").addEventListener("change", function () { state.baselineId = $("baselineSel").value; renderHistory(); maybeCompare(); });
-    ["lengths", "concurrency", "maxTokensPrefill", "maxTokensDecode", "timeout"].forEach(function (id) {
+    ["lengthsPrefill", "lengthsDecode", "concurrency", "maxTokensPrefill", "maxTokensDecode", "timeout"].forEach(function (id) {
       $(id).addEventListener("input", function () { validate(); });
     });
     $("warmupMode").addEventListener("change", function () { validate(); });
@@ -4774,9 +4702,8 @@
     if (window.LLMBench && window.LLMBench.categories && window.LLMBench.categories.length) state.cats = window.LLMBench.categories;
     renderCats();
     loadConfig();
-    syncModes();
     updateLenNote();
-    updatePlanNote();
+    validate();
     loadUiState();
     loadHistory();
     bind();
