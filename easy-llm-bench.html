@@ -460,6 +460,7 @@
   .hist-head{cursor:pointer; user-select:none}
   .hist-head select,.hist-head button{cursor:pointer}
   .hist-count{font-size:11.5px; color:var(--ink-3)}
+  .hist-cmp-hint{font-size:11px; color:var(--ink-3); margin-left:8px}
   .hist-toggle{appearance:none;background:none;border:none;padding:5px 6px;line-height:1;color:var(--ink-3);cursor:pointer;border-radius:var(--r-sm)}
   .hist-toggle::before{content:"\25B8"; font-size:11px; display:inline-block; transition:transform .16s}
   .card.expand .hist-toggle::before{transform:rotate(90deg)}
@@ -467,6 +468,81 @@
   .hist-toggle:focus-visible{outline:2px solid var(--focus); outline-offset:1px}
   .card.expand .hist-count{display:none}
   #histCard:not(.expand) .card-head{border-bottom:none}
+
+  /* 历史对比视图：结果区内联、复用结果面板 token，宽表在表内横向滚动，首列条件列固定 */
+  .cmp-view{display:flex; flex-direction:column; gap:7px; min-width:0; overflow:hidden}
+  .cmp-tools{display:flex; align-items:center; gap:6px; margin-left:auto; flex-wrap:wrap; justify-content:flex-end}
+  .cmp-tools .seg-btn{display:inline-flex; align-items:center; justify-content:center; white-space:nowrap; padding:3px 8px; font-size:11.5px}
+  .cmp-tools .btn-sm{padding:3px 9px; font-size:11.5px}
+  .cmp-scroll{
+    overflow-x:auto; overflow-y:visible; max-width:100%; min-width:0; padding:0 0 6px;
+    -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; scrollbar-width:thin;
+  }
+  .cmp-scroll::-webkit-scrollbar{height:9px}
+  .cmp-scroll::-webkit-scrollbar-thumb{background:#cfdae2; border-radius:999px}
+  .cmp-scroll::-webkit-scrollbar-track{background:transparent}
+  .cmp-scroll:focus-visible{outline:2px solid var(--focus); outline-offset:-2px; border-radius:6px}
+  .cmp-table{
+    --cmp-cond-w:164px; --cmp-col-w:288px;
+    width:100%; min-width:calc(var(--cmp-cond-w) + var(--cmp-col-count,2) * var(--cmp-col-w));
+    border-collapse:separate; border-spacing:0; table-layout:fixed;
+    font-size:12px; color:var(--ro-ink);
+  }
+  .cmp-table th,.cmp-table td{border-bottom:1px solid var(--ro-line); vertical-align:top; text-align:left}
+  .cmp-table thead th{background:var(--ro-surface-2); padding:6px 9px; border-bottom:1px solid var(--ro-line)}
+  .cmp-table thead th.cmp-cond,
+  .cmp-table tbody th.cmp-cond{
+    position:sticky; left:0; z-index:2;
+    width:var(--cmp-cond-w); min-width:var(--cmp-cond-w); max-width:var(--cmp-cond-w);
+    background:var(--ro-surface); border-right:1px solid var(--ro-line);
+    font-family:var(--sans); font-weight:500; color:var(--ro-ink);
+  }
+  .cmp-table thead th.cmp-cond{z-index:3; background:var(--ro-surface-2); font-size:10.5px; font-weight:600; color:var(--ro-muted); letter-spacing:.03em; white-space:nowrap}
+  .cmp-table tbody th.cmp-cond{
+    padding:6px 9px; font-size:12px; white-space:nowrap;
+    overflow:hidden; text-overflow:ellipsis;
+  }
+  .cmp-table tbody tr:last-child th,
+  .cmp-table tbody tr:last-child td{border-bottom:none}
+  /* 基线列只用极淡底色区分，数字颜色不变 */
+  .cmp-table td.cmp-base{background:var(--ro-heat-1)}
+  .cmp-table thead th.cmp-col-base{background:var(--ro-heat-2)}
+  .cmp-col-head{display:flex; flex-direction:column; gap:2px; min-width:0}
+  .cmp-col-name{font-weight:600; font-size:12px; line-height:1.25; color:var(--ro-ink); overflow-wrap:anywhere}
+  .cmp-col-meta{font-family:var(--mono); font-size:10.5px; line-height:1.25; color:var(--ro-muted); overflow-wrap:anywhere}
+  .cmp-base-pick{display:inline-flex; align-items:center; gap:4px; font-size:10.5px; color:var(--ro-muted); cursor:pointer; margin-top:1px}
+  .cmp-base-pick input{width:12px; height:12px; margin:0; accent-color:var(--ro-teal); cursor:pointer}
+  /* 共享指标图例：TTFT (ms) · 速度 (tok/s) · 成功 */
+  .cmp-legend{display:flex; flex-wrap:wrap; align-items:baseline; gap:1px 6px; margin:0 11px; font-size:10.5px; line-height:1.45; color:var(--ro-muted)}
+  .cmp-legend b{font-family:var(--mono); font-weight:600; color:var(--ro-ink)}
+  .cmp-legend-sep{font-family:var(--mono); color:var(--line-3); user-select:none}
+  .cmp-cell{padding:6px 9px}
+  .cmp-cell-row{display:flex; align-items:baseline; flex-wrap:wrap; gap:1px 7px; font-size:11.5px; color:var(--ro-muted)}
+  .cmp-metric{display:inline-flex; align-items:baseline; gap:3px; white-space:nowrap}
+  .cmp-metric-k{font-size:10px; color:var(--ro-muted); letter-spacing:.02em}
+  .cmp-metric .result-num{font-family:var(--mono); font-weight:600; color:var(--ro-ink); font-variant-numeric:tabular-nums}
+  .cmp-metric .cmp-unit{font-family:var(--sans); font-size:10px; color:var(--ro-muted)}
+  .cmp-metric-sep{font-family:var(--mono); font-size:10.5px; color:var(--line-3); user-select:none}
+  .cmp-cell-empty{font-size:11.5px; color:var(--ro-muted)}
+  .cmp-flag{display:inline-block; margin-left:3px; font-size:10px; line-height:1.5; color:var(--orange-ink); background:var(--orange-soft); border:1px solid var(--orange); border-radius:999px; padding:0 4px; vertical-align:1px; white-space:nowrap}
+  .cmp-flag.unknown{color:var(--ro-muted); background:var(--ro-surface-2); border-color:var(--ro-line)}
+  .cmp-delta{font-family:var(--mono); font-weight:600; margin-left:3px; font-size:10.5px}
+  .cmp-delta.up{color:var(--ro-teal)}
+  .cmp-delta.down{color:var(--orange-ink)}
+  /* 参数差异收进表格外侧的可折叠块：逐条记录标注，不占列头宽度 */
+  .cmp-params{margin:0 11px; border:1px solid var(--ro-line); border-radius:6px; background:var(--ro-surface-2); min-width:0}
+  .cmp-params>summary{cursor:pointer; padding:5px 9px; font-size:11px; line-height:1.4; color:var(--ro-muted); user-select:none}
+  .cmp-params>summary:focus-visible{outline:2px solid var(--focus); outline-offset:-2px; border-radius:6px}
+  .cmp-params[open]>summary{border-bottom:1px solid var(--ro-line)}
+  .cmp-params ul{margin:0; padding:6px 9px; list-style:none; display:flex; flex-direction:column; gap:3px}
+  .cmp-params li{font-size:11px; line-height:1.4; color:var(--ro-muted); overflow-wrap:anywhere}
+  .cmp-params li b{font-weight:600; color:var(--ro-ink)}
+  .cmp-guide{margin:0; min-width:0}
+  .cmp-guide>summary{cursor:pointer; font-weight:600; color:var(--ink-2); font-size:11px; user-select:none}
+  .cmp-guide>summary:focus-visible{outline:2px solid var(--focus); outline-offset:1px; border-radius:4px}
+  .cmp-guide .result-panel-sub{margin-top:4px}
+  .cmp-view .result-panel-head{align-items:center; gap:6px; padding:8px 11px 7px}
+  .cmp-view .result-panel-sub{overflow-wrap:anywhere; font-size:11px}
 
   /* banner */
   .banner{display:none; align-items:flex-start; gap:9px; padding:10px 13px; margin:0 0 14px; border-radius:var(--r); font-size:12.5px; border:1px solid}
@@ -728,9 +804,12 @@
         <div class="card-title"><span class="tick"></span>历史记录</div>
         <span class="hist-count" id="histCount"></span>
         <div class="spacer"></div>
-        <label style="font-size:11.5px;color:var(--ink-2)" for="baselineSel">基线</label>
-        <select class="mini" id="baselineSel"><option value="">不选择</option></select>
+        <!-- 历史选择复用同一组勾选：删除所选与历史对比都看这份选择，实时基线独立 -->
         <button class="btn btn-sm btn-danger hide" id="btnDelSel">删除所选</button>
+        <button class="btn btn-sm btn-primary hide" id="btnStartCmp" type="button">对比</button>
+        <span class="hist-cmp-hint hide" id="cmpHint"></span>
+        <label style="font-size:11.5px;color:var(--ink-2)" for="baselineSel" id="baselineLabel">基线</label>
+        <select class="mini" id="baselineSel"><option value="">不选择</option></select>
         <button class="btn btn-sm" id="btnClearHist">清空</button>
       </div>
       <div class="card-body tight" id="histBody" hidden>
@@ -2938,6 +3017,58 @@
     "浏览器中已保存的历史记录无法解析。为避免覆盖，本次会话不会写入历史记录。": "The history saved in this browser cannot be read. To avoid overwriting it, this session does not write history.",
     "历史记录读取失败，已重置为内存存储。": "Failed to read history; reset to in-memory storage.",
     "历史：": "History: ",
+    "历史区域模式": "History pane mode",
+    "对比": "Compare",
+    "对比最多支持 4 条（已选 {n} 条）": "Comparison supports up to 4 entries ({n} selected)",
+    "在结果区打开所选记录的对比视图": "Open the comparison view for the selected entries in the results area",
+    "历史对比": "Historical comparison",
+    "基线：{name}": "Baseline: {name}",
+    "图例：TTFT (ms) · 速度 (tok/s) · 成功": "Legend: TTFT (ms) · speed (tok/s) · success",
+    "口径与百分比说明": "Metric notes and percentages",
+    "基线默认取所选记录里保存时间最早的一条，可在列头单选切换。": "The baseline defaults to the oldest saved entry in the selection; switch it with the radio in the column header.",
+    "参数差异（相对基线 {name}）": "Parameter differences (vs baseline {name})",
+    "速度": "Speed",
+    "成功": "Success",
+    "成功 / 总数": "Success / total",
+    "速度（tok/s）：Prefill 有效吞吐": "Speed (tok/s): Prefill effective throughput",
+    "速度（tok/s）：Decode 单路 / 总吞吐": "Speed (tok/s): Decode per-request / aggregate",
+    "基线：{name} · 默认取所选记录里保存时间最早的一条，可在列头切换": "Baseline: {name} · defaults to the oldest saved entry among the selection; switch it in the column header",
+    "{n} 条记录": "{n} entries",
+    "条件": "Condition",
+    "条件范围": "Row scope",
+    "并集": "Union",
+    "仅共同": "Common only",
+    "单路": "Per request",
+    "总吞吐": "Aggregate",
+    "Decode 速度口径": "Decode speed metric",
+    "退出对比": "Exit comparison",
+    "所选记录没有可对比的分组（上下文、任务或并发档不一致）。": "The selected entries share no comparable groups (context, task or concurrency differ).",
+    "历史对比表：条件为行，所选记录为列": "Historical comparison table: conditions in rows, selected entries in columns",
+    "历史对比：行按 Prefill 上下文与 Decode 任务对齐": "Historical comparison: rows align on Prefill context and Decode task",
+    "本次未测": "Not measured",
+    "失败：": "Failed: ",
+    "参数以此为参照": "Parameters of reference",
+    "与基线参数一致": "Same parameters as baseline",
+    "设为对比基线：{name}": "Use as comparison baseline: {name}",
+    "当前对比基线：{name}": "Current comparison baseline: {name}",
+    " · 基线": " · baseline",
+    "任务未知": "Task unknown",
+    "不同": "differ",
+    "endpoint 主机：": "endpoint host: ",
+    "不可用": "unavailable",
+    "成功 ": "Success ",
+    "有效吞吐 ": "Effective throughput ",
+    "单路 ": "Per request ",
+    "总吞吐 ": "Aggregate ",
+    "c{c} · TTFT {ttft} · 速度 {rate} · 成功 {ok}/{n}": "c{c} · TTFT {ttft} · speed {rate} · success {ok}/{n}",
+    "Prefill 速度为既有口径的有效吞吐（prompt tokens ÷ TTFT）；Decode 可切单路 / 总吞吐。": "Prefill speed is the documented effective throughput (prompt tokens ÷ TTFT); Decode can switch between per-request and aggregate.",
+    "百分比 = 相对基线的变化：▲ 数值高于基线、▼ 低于基线（速度越高越好，TTFT 越低越好）；只在同模式、同上下文、同并发且任务 Prompt 与速度口径都可判定为一致时给出，否则只给原始值，不做排名。": "Percentages are changes relative to the baseline: ▲ above baseline, ▼ below baseline (higher speed is better, lower TTFT is better). They appear only when mode, context, concurrency, task prompt and speed metric basis can all be judged to match; otherwise raw values only, with no ranking.",
+    "百分比 = 相对基线的变化：▲ 数值高于基线、▼ 低于基线（速度越高越好，TTFT 越低越好）。任务一致时 TTFT 可单独比较；速度还要两边同一口径都算得出，否则只给原始值，不做排名。": "Percentages are changes relative to the baseline: ▲ above baseline, ▼ below baseline (higher speed is better, lower TTFT is better). When the task matches, TTFT can be compared on its own; speed additionally requires both sides to be computable on the same basis, otherwise raw values only, with no ranking.",
+    "endpoint 路径不同": "endpoint path differs",
+    "自定义 Prompt 不同": "custom prompt differs",
+    " 设为基线": " Set as baseline",
+    "口径不可比": "Metric basis not comparable",
+    "「本次未测」「超限跳过」「已停止」是不同状态；有成功请求却算不出速率时标出「缺少 usage」。": "\"Not measured\", \"Skipped over limit\" and \"Stopped\" are different states; \"missing usage\" marks groups with successful requests but no computable speed.",
     "发一条极短请求，探测服务端是否返回 usage token 统计": "Send a very short request to probe whether the server returns usage token statistics",
     "只对比速度：TTFT 越低越好（▲ 为变慢）；速度取该组自身口径——Prefill 组为输入 token/s、Decode 组为输出生成 tok/s（▲ 为变快）。": "Speed-only comparison: lower TTFT is better (▲ means slower); speed uses each group's own measure — input tokens/s for Prefill groups and output generation tok/s for Decode groups (▲ means faster).",
     "可展开列表选择，或直接输入 ID": "Expand the list to choose, or type an ID directly",
@@ -3191,7 +3322,9 @@
     multiConc: false,    // 本次 run 是否存在多个并发档（影响组名展示）
     history: [],
     histExpanded: false,     // 历史区域整体展开状态（列表限高 5 条）
-    histSel: {},             // 历史记录多选（按条目 id），用于批量删除
+    histSel: {},             // 历史记录多选（按条目 id）：批量删除与历史对比共用这份选择
+    cmp: null,               // 已开启的历史对比会话：{ ids, baseId, mode(union|common), speed(single|agg), open }
+    cmpPrev: null,           // 进入对比前的视图（{viewing, viewingEntry}），退出时照原样还原
     baselineId: "",
     viewing: null, // 展示历史时的 run
     viewingEntry: null,    // 展示历史时的历史条目（切换语言时重绘横幅）
@@ -3709,6 +3842,7 @@
     clearErrorState();
     // 开始新一轮：清理上一轮视图与挂起的定时器，重置代次
     state.viewing = null; state.viewingEntry = null; $("viewingBar").classList.add("hide"); hideCompare();
+    state.cmp = null; state.cmpPrev = null; $("statusPill").classList.remove("hide");   // 新一轮开始即退出对比视图
     clearRunTimer(); state._pendingRun = null;
     state._viewFp = ""; state._warnFp = "";
     var gen = ++state._runGen;
@@ -3879,6 +4013,7 @@
 
   // ---------- render run ----------
   function renderRun(run) {
+    if (cmpIsOpen()) { renderComparison(); return; }   // 历史对比视图占据结果区
     var view = state.viewing || run;
     if (!view) { renderEmpty(); return; }
     state.multiConc = levelsOf(view).length > 1;
@@ -4618,7 +4753,7 @@
     return !!h && !!h.run && Array.isArray(h.run.records) && (typeof h.savedAt === "number" || typeof h.savedAt === "string");
   }
 
-  // 提交一份新的内存历史（修复基线 / 选中项的悬空引用）
+  // 提交一份新的内存历史（修复基线 / 选中项 / 对比会话的悬空引用）
   function commitHistory(list) {
     state.history = list;
     if (state.baselineId && !state.history.some(function (h) { return h.run && h.run.id === state.baselineId; })) {
@@ -4628,6 +4763,18 @@
     Object.keys(state.histSel).forEach(function (k) {
       if (!state.history.some(function (h) { return h.id === k; })) delete state.histSel[k];
     });
+    // 对比会话里被删除 / 淘汰的记录直接摘掉
+    if (state.cmp) {
+      var alive = state.cmp.ids.filter(function (id) {
+        return state.history.some(function (h) { return h.id === id; });
+      });
+      if (alive.length < 2) { exitComparison(); return; }   // 不足 2 条就无法对比：回到对比前的视图
+      if (alive.length !== state.cmp.ids.length) {
+        state.cmp.ids = alive;
+        if (alive.indexOf(state.cmp.baseId) < 0) state.cmp.baseId = cmpOldestId(alive);
+        renderComparison();
+      }
+    }
     renderHistory();
   }
   function blockHistWrites() {
@@ -4783,6 +4930,7 @@
       baseRadio.addEventListener("change", function () { if (baseRadio.checked) { state.baselineId = h.run.id; baseSel.value = h.run.id; maybeCompare(); } });
       baseSel.appendChild(el("option", { value: h.run.id, text: entryTitle(h) }));
       acts.appendChild(renameBtn);
+      // 实时基线保留，与勾选（删除 / 对比）互不影响
       acts.appendChild(el("label", { "class": "rec-meta" }, [baseRadio, document.createTextNode(t(" 基线"))]));
       acts.appendChild(viewBtn);
       row.appendChild(acts);
@@ -4831,6 +4979,7 @@
     state.histExpanded = !state.histExpanded;
     syncHistUi(); saveUiState();
   }
+  // 历史区域模式切换已移除：勾选同时服务删除与对比，二者互不影响
   function syncHistUi() {
     var n = state.history.length;
     $("histCard").classList.toggle("expand", !!state.histExpanded);
@@ -4841,10 +4990,20 @@
     btn.setAttribute("aria-label", on ? t("收起历史记录") : t("展开历史记录"));
     btn.title = t("展开 / 收起历史记录");
     var sel = selectedHistIds().length;
-    $("histCount").textContent = (n ? t("共 {n} 条", { n: n }) : t("暂无记录")) + (sel ? t(" · 已选 {n} 条", { n: sel }) : "");
+    $("histCount").textContent = (n ? t("共 {n} 条", { n: n }) : t("暂无记录")) +
+      (sel ? t(" · 已选 {n} 条", { n: sel }) : "");
     var del = $("btnDelSel");
     del.classList.toggle("hide", !sel);
     del.textContent = sel ? t("删除所选（{n}）", { n: sel }) : t("删除所选");
+    // 对比入口紧挨删除所选：0/1 条隐藏，2–4 条可点，超过 4 条时禁用并给出可见提示（选择本身不截断）
+    var start = $("btnStartCmp");
+    var over = sel > 4;
+    start.classList.toggle("hide", sel < 2);
+    start.disabled = over;
+    start.title = over ? t("对比最多支持 4 条（已选 {n} 条）", { n: sel }) : t("在结果区打开所选记录的对比视图");
+    var hint = $("cmpHint");
+    hint.textContent = over ? t("对比最多支持 4 条（已选 {n} 条）", { n: sel }) : "";
+    hint.classList.toggle("hide", !over);
   }
   function saveUiState() {
     try { localStorage.setItem(LS_UI, JSON.stringify({ histExpanded: !!state.histExpanded })); }
@@ -4872,6 +5031,8 @@
       t(" · {n} 组{conc} · 成功 {ok}/{total} · 「查看」载入快照", { n: (run.groups || []).length, conc: concTxt, ok: st.success, total: st.total });
   }
   function viewHistory(h) {
+    state.cmp = null; state.cmpPrev = null;   // 查看单条快照会离开对比视图
+    $("statusPill").classList.remove("hide");
     state.viewing = h.run;
     invalidateView();
     renderRun(state.run); // 有实时 run 时保持实时视图的就绪状态；展示走 state.viewing
@@ -4884,10 +5045,12 @@
     maybeCompare();
   }
   function backToLive() {
+    state.cmp = null; state.cmpPrev = null;   // 返回实时也退出对比视图
     state.viewing = null;
     invalidateView();
     $("viewingBar").classList.add("hide");
     hideCompare();
+    $("statusPill").classList.remove("hide");
     if (state.run) updateStatusFromRun(state.run); else { setStatus("idle", t("待命")); renderTopStatus(null); }
     if (state.run) renderRun(state.run); else renderEmpty();
     renderHistory();
@@ -5057,6 +5220,438 @@
     return td;
   }
 
+  // ---------- 历史对比视图 ----------
+  // 对比入口复用历史勾选（state.histSel，2–4 条），与实时基线（state.baselineId）互不影响：
+  //   · 对比会话只看进入时的勾选快照 state.cmp.ids，之后改动勾选不会改变已打开的对比；
+  //   · 退出时还原进入前的视图（实时或历史快照），不改动任何持久化格式；
+  //   · 实时运行回调只重绘实时视图，不会覆盖这块对比工作区。
+  // 行对齐口径：Prefill 组按「Prefill 上下文 + 并发档」，Decode 组按「Decode 任务类别 + 上下文 + 并发档」。
+  function cmpIsOpen() { return !!(state.cmp && state.cmp.open); }
+  function cmpHistoryEntry(id) {
+    return state.history.filter(function (h) { return h.id === id; })[0] || null;
+  }
+  // 所选记录按历史列表顺序（新的在前）排列，列头顺序因此稳定
+  function cmpEntries() {
+    var ids = (state.cmp && state.cmp.ids) || [];
+    return state.history.filter(function (h) { return ids.indexOf(h.id) >= 0; });
+  }
+  function cmpOldestId(ids) {
+    var best = "", bestT = 0;
+    (ids || []).forEach(function (id) {
+      var h = cmpHistoryEntry(id); if (!h) return;
+      var v = cmpSavedAtMs(h.savedAt);
+      if (!best || v < bestT) { best = id; bestT = v; }
+    });
+    return best;
+  }
+  // savedAt 可能是毫秒数字，也可能是日期字符串；统一解析，解析不出来按 0（最旧）处理，
+  // 保证「默认基线 = 最早保存的一条」在两种写法下结果一致且确定。
+  function cmpSavedAtMs(savedAt) {
+    if (typeof savedAt === "number") return isFinite(savedAt) ? savedAt : 0;
+    var v = Date.parse(String(savedAt == null ? "" : savedAt));
+    return isFinite(v) ? v : 0;
+  }
+  function cmpBaseEntry(entries) {
+    var want = state.cmp && state.cmp.baseId;
+    var found = entries.filter(function (h) { return h.id === want; })[0];
+    if (found) return found;
+    var oldest = entries.slice().sort(function (a, b) {
+      return cmpSavedAtMs(a.savedAt) - cmpSavedAtMs(b.savedAt);
+    })[0] || null;
+    if (oldest && state.cmp) state.cmp.baseId = oldest.id;
+    return oldest;
+  }
+  function cmpRowKey(g) {
+    return [g.mode, g.mode === "decode" ? String(g.category == null ? "" : g.category) : "", gCtx(g), gConc(g)].join("|");
+  }
+  // 行 = 所选记录里出现过的全部条件（并集）；排序保证 Prefill 在前、Decode 按类别顺序
+  function cmpRows(entries) {
+    var map = {}, order = [];
+    entries.forEach(function (h) {
+      (h.run.groups || []).forEach(function (g) {
+        var k = cmpRowKey(g);
+        if (!map[k]) { map[k] = g; order.push(k); }
+      });
+    });
+    var catOrder = (state.cats || []).map(function (c) { return c.id; });
+    var rank = function (g) {
+      var i = catOrder.indexOf(String(g.category == null ? "" : g.category));
+      return i < 0 ? 999 : i;
+    };
+    order.sort(function (a, b) {
+      var ga = map[a], gb = map[b];
+      if (ga.mode !== gb.mode) return ga.mode === "prefill" ? -1 : 1;
+      if (ga.mode === "decode" && rank(ga) !== rank(gb)) return rank(ga) - rank(gb);
+      if (gCtx(ga) !== gCtx(gb)) return gCtx(ga) - gCtx(gb);
+      return gConc(ga) - gConc(gb);
+    });
+    return order.map(function (k) { return map[k]; });
+  }
+  function cmpRowLabel(g) {
+    if (g.mode === "prefill") return "Prefill · " + fmtCtx(gCtx(g)) + " · c" + gConc(g);
+    return itemLabel(g) + " · " + fmtCtx(gCtx(g)) + " · c" + gConc(g);
+  }
+  // 速度口径：Prefill 用既有文档口径的输入有效吞吐；Decode 可切单路 / 总吞吐。
+  // 两者都来自 groupStat 的 speedMean / aggTps，而引擎只在 usageSource === 'server' 时
+  // 产出 prefillTps / decodeTps（deriveMetrics），所以同模式下的速度天然是同一口径；
+  // 口径不可判别（任一边算不出速度）时一律不给百分比，只给原始值。
+  function cmpRateOf(g, gs, speed) {
+    if (g.mode === "prefill") return numOk(gs.speedMean) ? gs.speedMean : null;
+    var v = speed === "agg" ? gs.aggTps : gs.speedMean;
+    return numOk(v) ? v : null;
+  }
+  // TTFT 与速度分开判可比：任务一致时 TTFT 与 usage 无关，即使算不出速度也能比较；
+  // 速度还要求两边都能算出同一口径的速率，否则只给原始值（不回退到字符速率）。
+  function cmpTtftComparable(m, base, verdict) {
+    if (!m || !base) return false;
+    if (m.state !== "measured" || base.state !== "measured") return false;
+    return verdict === "same" && numOk(m.ttft) && numOk(base.ttft) && base.ttft !== 0;
+  }
+  function cmpRateComparable(m, base, verdict) {
+    if (!m || !base) return false;
+    if (m.state !== "measured" || base.state !== "measured") return false;
+    if (verdict !== "same") return false;   // 任务未知 / 任务不同：口径无法一致
+    return numOk(m.rate) && numOk(base.rate) && base.rate !== 0;
+  }
+  // 单条记录在一行上的取值：measured / missing（该记录没有这组）/ skipped（超限跳过）/
+  // stopped（跑过但已停止且没有成功请求）/ pending、running（未产出）/ failed
+  function cmpMeasure(entry, g, speed) {
+    var run = (entry && entry.run) || {};
+    var want = cmpRowKey(g);
+    var hit = (run.groups || []).filter(function (x) { return cmpRowKey(x) === want; })[0];
+    if (!hit) return { state: "missing" };
+    var gs = groupStat(hit, hit.mode);
+    if (hit.status === "skipped") return { state: "skipped", gs: gs, reason: loc(hit.skipReason || hit.overReason) };
+    if (hit.status === "pending") return { state: "pending", gs: gs };
+    if (hit.status === "running") return { state: "running", gs: gs };
+    if (hit.status === "stopped" && !gs.success) return { state: "stopped", gs: gs };
+    if (!gs.success) return { state: "failed", gs: gs, err: groupErrText(hit) };
+    return {
+      state: "measured", g: hit, gs: gs,
+      ttft: gs.ttftMean, rate: cmpRateOf(hit, gs, speed),
+      success: gs.success, total: gs.planned != null ? gs.planned : gs.total
+    };
+  }
+  function cmpCellText(m) {
+    if (m.state === "missing") return t("本次未测");
+    if (m.state === "skipped") return t("超限跳过");
+    if (m.state === "stopped") return t("已停止");
+    if (m.state === "pending") return t("待测");
+    if (m.state === "running") return t("进行中");
+    if (m.state === "failed") return t("失败");
+    return "—";
+  }
+  // 任务是否可比：只看引擎存的类别指令（effectivePrompts）。
+  // 旧快照没有这份证据时一律「任务未知」，标签同名也不足以判定同任务；
+  // 只有两边标签都在且不同这种明确反证，才判为「任务不同」。
+  function cmpTaskVerdict(entry, baseEntry, g, bg) {
+    var a = storedPrompt(entry && entry.run, groupBaseId(g));
+    var b = storedPrompt(baseEntry && baseEntry.run, groupBaseId(bg));
+    if (a && b) return a === b ? "same" : "diff";
+    var la = labelCategory(g.label), lb = labelCategory(bg.label);
+    if (la && lb && la !== lb) return "diff";
+    return "unknown";
+  }
+  function cmpShape(v) {
+    if (v == null) return "—";
+    if (Array.isArray(v)) return v.length ? v.join(" / ") : "—";
+    if (typeof v === "object") {
+      return Object.keys(v).sort().map(function (k) { return k + " " + cmpShape(v[k]); }).join(" / ");
+    }
+    return String(v);
+  }
+  // endpoint 只比较主机与路径形状：主机不同给出前后主机，同主机不同路径只给标记，都不暴露完整 URL
+  function cmpUrlParts(cfg) {
+    var e = String((cfg && cfg.endpoint) || "");
+    if (!e) return { host: "—", path: "" };
+    try { var u = new URL(e); return { host: u.host || "—", path: u.pathname || "" }; }
+    catch (x) { return { host: t("不同"), path: "" }; }
+  }
+  // 每条记录相对基线的参数差异：只列可见差异，不展示 API Key、完整 endpoint 与自定义 Prompt 原文
+  function cmpParamDiffs(ca, cb) {
+    var diffs = [];
+    ["model", "modes", "maxTokensByMode", "concurrencyLevels", "lengthsByMode", "temperature", "rounds",
+      "warmupMode", "usageMode", "maxContextTokens", "skipOverLimit", "timeoutMs", "categories"].forEach(function (k) {
+      if (cmpShape(ca[k]) !== cmpShape(cb[k])) diffs.push(k + t("：") + cmpShape(cb[k]) + " → " + cmpShape(ca[k]));
+    });
+    // 自定义 Prompt 只报「不同」，不回显原文
+    if (String(ca.customPrompt || "") !== String(cb.customPrompt || "")) diffs.push(t("自定义 Prompt 不同"));
+    var ua = cmpUrlParts(ca), ub = cmpUrlParts(cb);
+    if (ua.host !== ub.host) diffs.push(t("endpoint 主机：") + ub.host + " → " + ua.host);
+    else if (ua.path !== ub.path) diffs.push(t("endpoint 路径不同"));
+    if (JSON.stringify(ca.extraBody || null) !== JSON.stringify(cb.extraBody || null)) diffs.push(t("额外 JSON 不同"));
+    return diffs;
+  }
+  function cmpSeg(field, cur, opts, label) {
+    var seg = el("div", { "class": "seg", role: "group", "aria-label": label });
+    opts.forEach(function (o) {
+      var b = el("button", { "class": "seg-btn", type: "button", text: o[1] });
+      b.setAttribute("aria-pressed", o[0] === cur ? "true" : "false");
+      b.addEventListener("click", function () {
+        if (!state.cmp || state.cmp[field] === o[0]) return;
+        state.cmp[field] = o[0];
+        renderComparison();
+      });
+      seg.appendChild(b);
+    });
+    return seg;
+  }
+  // 列头只留名称 + 极简基线切换：默认名已是「模型 · 时间」，不再重复；参数差异移到表外折叠块
+  function cmpColHead(h, base) {
+    var onBase = h.id === base.id;
+    var th = el("th", { scope: "col", "class": "cmp-col" + (onBase ? " cmp-col-base" : "") });
+    var model = String((h.run.config && h.run.config.model) || t("未命名模型"));
+    var when = histTimeText(h.savedAt);
+    var hasName = !!(h.name && String(h.name).trim());
+    var head = el("div", { "class": "cmp-col-head" });
+    head.appendChild(el("div", { "class": "cmp-col-name", text: entryTitle(h) }));
+    // 自定义名之外才补「模型 · 时间」；默认名本身已是这两项，避免列头冗余
+    if (hasName) head.appendChild(el("div", { "class": "cmp-col-meta", text: model + " · " + when }));
+    // 基线切换只改对比会话自己的基线，不写回实时基线（state.baselineId）
+    var pick = el("label", { "class": "cmp-base-pick" });
+    var pickText = onBase
+      ? t("当前对比基线：{name}", { name: entryTitle(h) })
+      : t("设为对比基线：{name}", { name: entryTitle(h) });
+    var radio = el("input", { type: "radio", name: "cmpBase" });
+    radio.checked = onBase;
+    radio.setAttribute("aria-label", pickText);
+    radio.addEventListener("change", function () {
+      if (!radio.checked || !state.cmp) return;
+      state.cmp.baseId = h.id;
+      renderComparison();
+    });
+    pick.appendChild(radio);
+    pick.title = pickText;
+    // 基线列直接标出「基线」；其他列只留单选按钮 + 悬停 / aria 说明，压缩列头高度
+    if (onBase) pick.appendChild(document.createTextNode(t("基线")));
+    head.appendChild(pick);
+    th.appendChild(head);
+    th.title = model + " · " + when;
+    th.setAttribute("aria-label", pickText + " · " + model + " · " + when);
+    return th;
+  }
+  // Prefill 单元格保留 TTFT、速度和成功数；Decode 单元格只比较速度。
+  // 用分隔点和短标签区分；未测 / 超限跳过 / 已停止 / 失败与「算不出速率」各自可见。
+  // isBase 为真时这一列就是基线本身，只给原始值，不与自己算百分比。
+  function cmpCellNode(row, m, base, verdict, isBase, speed) {
+    var td = el("td", { "class": "cmp-cell" + (isBase ? " cmp-base" : "") });
+    if (m.state !== "measured") {
+      var why = cmpCellText(m);
+      td.appendChild(el("div", { "class": "cmp-cell-empty", text: why }));
+      if (m.state === "skipped") td.title = t("超限跳过：{r}", { r: m.reason || t("超出模型上下文上限") });
+      else if (m.state === "failed" && m.err) td.title = t("失败：") + m.err;
+      td.setAttribute("aria-label", row.label + t("：") + why);
+      return td;
+    }
+    var decode = row.mode === "decode";
+    var rateOk = !isBase && cmpRateComparable(m, base, verdict);
+    var line = el("div", { "class": "cmp-cell-row" });
+    function sep() { return el("span", { "class": "cmp-metric-sep", "aria-hidden": "true", text: "·" }); }
+    if (!decode) {
+      var ttft = el("span", { "class": "cmp-metric" });
+      ttft.appendChild(el("span", { "class": "cmp-metric-k", text: "TTFT" }));
+      ttft.appendChild(el("span", { "class": "result-num", text: numOk(m.ttft) ? fmt(m.ttft, 0) : "—" }));
+      if (!isBase && cmpTtftComparable(m, base, verdict)) ttft.appendChild(cmpDelta(base.ttft, m.ttft, false));
+      ttft.title = t("TTFT (ms)：{v}", { v: numOk(m.ttft) ? fmt(m.ttft, 0) + "ms" : t("不可用") });
+      line.appendChild(ttft);
+      line.appendChild(sep());
+    }
+    // 速度：Prefill 用有效吞吐，Decode 用单路 / 总吞吐，单位见共享图例
+    var rateLabel = row.mode === "decode" ? (speed === "agg" ? t("总吞吐") : t("单路")) : t("速度");
+    var sp = el("span", { "class": "cmp-metric" });
+    sp.appendChild(el("span", { "class": "cmp-metric-k", text: rateLabel }));
+    sp.appendChild(el("span", { "class": "result-num", text: numOk(m.rate) ? fmt(m.rate, 1) : "—" }));
+    // 算不出速率时区分原因：真缺 usage 才写「缺少 usage」，否则是隐藏推理 / 窗口不足等口径限制
+    if (!numOk(m.rate)) sp.appendChild(el("span", { "class": "cmp-flag", text: rateMissingText(m.gs) }));
+    else if (base && base.state === "measured" && numOk(base.rate)) {
+      if (rateOk) sp.appendChild(cmpDelta(base.rate, m.rate, true));
+      else if (!isBase) sp.appendChild(el("span", { "class": "cmp-flag unknown",
+        text: verdict === "diff" ? t("任务不同") : verdict === "unknown" ? t("任务未知") : t("口径不可比") }));
+    }
+    sp.title = (row.mode === "decode" ? t("速度（tok/s）：Decode 单路 / 总吞吐") : t("速度（tok/s）：Prefill 有效吞吐"))
+      + " · " + (numOk(m.rate) ? fmt(m.rate, 1) + "tok/s" : t("不可用"));
+    line.appendChild(sp);
+    if (!decode) {
+      line.appendChild(sep());
+      var ok = el("span", { "class": "cmp-metric" });
+      ok.appendChild(el("span", { "class": "cmp-metric-k", text: t("成功") }));
+      ok.appendChild(el("span", { "class": "result-num", text: m.success + "/" + m.total }));
+      ok.title = t("成功 / 总数：{ok}/{n}", { ok: m.success, n: m.total });
+      line.appendChild(ok);
+    }
+    td.appendChild(line);
+    var detail = decode ? sp.title : t("c{c} · TTFT {ttft} · 速度 {rate} · 成功 {ok}/{n}", {
+      c: gConc(m.g), ttft: numOk(m.ttft) ? fmt(m.ttft, 0) + "ms" : "—",
+      rate: numOk(m.rate) ? fmt(m.rate, 1) : t("不可用"), ok: m.success, n: m.total });
+    td.title = row.label + " · " + detail;
+    td.setAttribute("aria-label", row.label + t("：") + detail);
+    return td;
+  }
+  // 箭头只表示数值相对基线的方向（▲ 高于基线、▼ 低于基线），好坏由指标本身决定
+  function cmpDelta(base, cur, higherBetter) {
+    if (!numOk(base) || !numOk(cur) || base === 0) return document.createTextNode("");
+    var pct = (cur - base) / base * 100;
+    var good = higherBetter ? pct >= 0 : pct <= 0;
+    return el("span", { "class": "cmp-delta " + (good ? "up" : "down"),
+      text: (pct >= 0 ? "▲" : "▼") + Math.abs(pct).toFixed(0) + "%" });
+  }
+  function renderComparison() {
+    var ov = $("resultsOverview"); if (!ov) return;
+    var entries = cmpEntries();
+    if (entries.length < 2) { exitComparison(); return; }
+    var base = cmpBaseEntry(entries);
+    if (!base) { exitComparison(); return; }
+    var speed = state.cmp.speed === "agg" ? "agg" : "single";
+    var rows = cmpRows(entries);
+    if (state.cmp.mode === "common") {
+      // 仅共同：只保留每条所选记录都测出结果的条件下
+      rows = rows.filter(function (g) {
+        return entries.every(function (h) { return cmpMeasure(h, g, speed).state === "measured"; });
+      });
+    }
+    var decodeRow = rows.some(function (g) { return g.mode === "decode"; });
+    // 列头把基线排到最前：从左到右读就是「基线 → 其他记录」，不改变所选集合本身
+    var cols = [base].concat(entries.filter(function (h) { return h.id !== base.id; }));
+    var prev = ov.querySelector(".cmp-scroll");
+
+    // 对比视图占用结果区：实时基线注释、状态条与快照横幅先让位，退出时还原。
+    // 运行提示被隐藏时清空指纹，否则退出后 renderWarnings 会因指纹相同而跳过重建。
+    hideCompare();
+    $("statusPill").classList.add("hide");
+    $("viewingBar").classList.add("hide");
+    $("runWarn").classList.remove("show");
+    state._warnFp = "";
+
+    ov.innerHTML = "";
+    var view = el("div", { "class": "cmp-view" });
+    var panel = el("div", { "class": "result-panel" });
+    var head = el("div", { "class": "result-panel-head" });
+    head.appendChild(el("h2", { "class": "result-panel-title", text: t("历史对比") }));
+    // 基线说明压成一行，默认取最早一条的规则放进下方「口径说明」折叠块
+    head.appendChild(el("div", { "class": "result-panel-sub",
+      text: t("基线：{name}", { name: entryTitle(base) }) }));
+    head.appendChild(el("span", { "class": "result-badge", text: t("{n} 条记录", { n: entries.length }) }));
+    var tools = el("div", { "class": "cmp-tools" });
+    tools.appendChild(cmpSeg("mode", state.cmp.mode,
+      [["union", t("并集")], ["common", t("仅共同")]], t("条件范围")));
+    if (decodeRow) tools.appendChild(cmpSeg("speed", speed, [["single", t("单路")], ["agg", t("总吞吐")]], t("Decode 速度口径")));
+    var exitBtn = el("button", { "class": "btn btn-sm", type: "button", text: t("退出对比") });
+    exitBtn.addEventListener("click", function () { exitComparison(); });
+    tools.appendChild(exitBtn);
+    head.appendChild(tools);
+    panel.appendChild(head);
+    var legend = el("div", { "class": "cmp-legend" });
+    if (rows.some(function (g) { return g.mode === "prefill"; })) {
+      legend.appendChild(el("span", { text: "Prefill: TTFT (ms) · " + t("速度") + " (tok/s) · " + t("成功") }));
+    }
+    if (decodeRow) legend.appendChild(el("span", { text: "Decode: " + t("速度") + " (tok/s)" }));
+    panel.appendChild(legend);
+
+    if (!rows.length) {
+      panel.appendChild(el("div", { "class": "result-empty",
+        text: t("所选记录没有可对比的分组（上下文、任务或并发档不一致）。") }));
+    } else {
+      var scroll = el("div", { "class": "cmp-scroll", tabindex: "0", role: "region",
+        "aria-label": t("历史对比表：条件为行，所选记录为列") });
+      var table = el("table", { "class": "cmp-table" });
+      table.style.setProperty("--cmp-col-count", entries.length);
+      table.appendChild(el("caption", { "class": "sr-only",
+        text: t("历史对比：行按 Prefill 上下文与 Decode 任务对齐") }));
+      var thead = el("thead"), hr = el("tr");
+      hr.appendChild(el("th", { scope: "col", "class": "cmp-cond", text: t("条件") }));
+      cols.forEach(function (h) { hr.appendChild(cmpColHead(h, base)); });
+      thead.appendChild(hr); table.appendChild(thead);
+      var tb = el("tbody");
+      rows.forEach(function (g) {
+        var label = cmpRowLabel(g);
+        var tr = el("tr");
+        tr.appendChild(el("th", { scope: "row", "class": "cmp-cond", text: label, title: label }));
+        var baseM = cmpMeasure(base, g, speed);
+        cols.forEach(function (h) {
+          var m = cmpMeasure(h, g, speed);
+          var verdict = g.mode === "decode" ? cmpTaskVerdict(h, base, m.g || g, baseM.g || g) : "same";
+          tr.appendChild(cmpCellNode(g, m, baseM, verdict, h.id === base.id, speed));
+        });
+        tb.appendChild(tr);
+      });
+      table.appendChild(tb);
+      scroll.appendChild(table);
+      panel.appendChild(scroll);
+      // 参数差异移到表格外侧：默认折叠，逐条记录标注，不再占用列头宽度
+      var paramRows = cols.filter(function (h) { return h.id !== base.id; }).map(function (h) {
+        return { h: h, diffs: cmpParamDiffs(h.run.config || {}, (base.run && base.run.config) || {}) };
+      });
+      if (paramRows.length) {
+        var pdet = el("details", { "class": "cmp-params" });
+        pdet.appendChild(el("summary", { text: t("参数差异（相对基线 {name}）", { name: entryTitle(base) }) }));
+        var pul = el("ul");
+        paramRows.forEach(function (r) {
+          var li = el("li");
+          li.appendChild(el("b", { text: entryTitle(r.h) }));
+          li.appendChild(document.createTextNode("：" + (r.diffs.length ? r.diffs.join(t("；")) : t("与基线参数一致"))));
+          pul.appendChild(li);
+        });
+        pdet.appendChild(pul);
+        panel.appendChild(pdet);
+      }
+    }
+
+    // 口径与百分比说明默认折叠，避免三行长文案把表格挤扁
+    var foot = el("div", { "class": "result-panel-foot" });
+    var guide = el("details", { "class": "cmp-guide" });
+    guide.appendChild(el("summary", { text: t("口径与百分比说明") }));
+    guide.appendChild(el("div", { "class": "result-panel-sub",
+      text: t("Prefill 速度为既有口径的有效吞吐（prompt tokens ÷ TTFT）；Decode 可切单路 / 总吞吐。") }));
+    guide.appendChild(el("div", { "class": "result-panel-sub",
+      text: t("百分比 = 相对基线的变化：▲ 数值高于基线、▼ 低于基线（速度越高越好，TTFT 越低越好）。任务一致时 TTFT 可单独比较；速度还要两边同一口径都算得出，否则只给原始值，不做排名。") }));
+    guide.appendChild(el("div", { "class": "result-panel-sub",
+      text: t("「本次未测」「超限跳过」「已停止」是不同状态；有成功请求却算不出速率时标出「缺少 usage」。") }));
+    guide.appendChild(el("div", { "class": "result-panel-sub",
+      text: t("基线默认取所选记录里保存时间最早的一条，可在列头单选切换。") }));
+    foot.appendChild(guide);
+    panel.appendChild(foot);
+
+    view.appendChild(panel);
+    ov.appendChild(view);
+    if (prev && prev.scrollLeft > 0 && scroll) scroll.scrollLeft = prev.scrollLeft;
+  }
+  // 开启对比：取历史勾选的 2–4 条快照；基线默认取所选里 savedAt 最早的一条；退出时回到进入前的视图
+  function startComparison() {
+    var ids = selectedHistIds();
+    if (ids.length < 2 || ids.length > 4) return;
+    var entries = state.history.filter(function (h) { return ids.indexOf(h.id) >= 0; });
+    if (entries.length < 2) return;
+    var keep = (state.cmp && state.cmp.baseId) || "";
+    if (!keep || ids.indexOf(keep) < 0) keep = cmpOldestId(ids);
+    if (!cmpIsOpen()) state.cmpPrev = { viewing: state.viewing || null, viewingEntry: state.viewingEntry || null };
+    state.cmp = {
+      ids: entries.map(function (h) { return h.id; }),
+      baseId: keep,
+      mode: (state.cmp && state.cmp.mode) === "common" ? "common" : "union",
+      speed: (state.cmp && state.cmp.speed) === "agg" ? "agg" : "single",
+      open: true
+    };
+    invalidateView();
+    renderComparison();
+    renderHistory();
+  }
+  // 退出对比：还原进入前的实时 / 快照视图，不触碰历史数据与实时基线
+  function exitComparison() {
+    var prev = state.cmpPrev || { viewing: null, viewingEntry: null };
+    state.cmp = null; state.cmpPrev = null;
+    state.viewing = prev.viewing || null;
+    state.viewingEntry = prev.viewingEntry || null;
+    invalidateView();
+    $("statusPill").classList.remove("hide");
+    $("viewingBar").classList.toggle("hide", !state.viewingEntry);
+    if (state.viewingEntry) renderViewingBar(state.viewingEntry);
+    if (state.viewing) updateStatusFromRun(state.viewing);
+    else if (state.run) updateStatusFromRun(state.run);
+    else { setStatus("idle", t("待命")); renderTopStatus(null); }
+    if (state.viewing || state.run) renderRun(state.viewing || state.run); else renderEmpty();
+    renderHistory();
+  }
+
   // ---------- config persistence (no apiKey) ----------
   function saveConfig() {
     try {
@@ -5134,6 +5729,8 @@
       toggleHistSection();
     });
     $("btnBackLive").addEventListener("click", backToLive);
+    // 历史勾选同时服务删除与对比；对比入口与删除所选相邻，二者互不影响
+    $("btnStartCmp").addEventListener("click", startComparison);
     // 模型下拉：点击输入框或箭头展开（自绘菜单，不受 datalist 过滤影响）
     $("modelToggle").addEventListener("click", function () {
       if (modelIds().length) setModelOpen(!state.modelOpen);
