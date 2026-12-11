@@ -1,12 +1,12 @@
 # LLM Bench
 
-Measure Prefill / Decode behaviour of a local OpenAI-compatible model service with a single `easy-llm-bench.html` file. The UI is bilingual (Chinese / English); styles, scripts, and SVG charts are all inlined — no frameworks, CDNs, build steps, or runtime dependencies.
+Measure Prefill / Decode behaviour of a local OpenAI-compatible model service with a single `easy-llm-bench.html` file. The UI is bilingual (Chinese / English); styles, scripts, and charts are all inlined — no frameworks, CDNs, build steps, or runtime dependencies.
 
 Docs: [English](README.md) · [中文](README_zh.md)
 
-![Results view: status bar, context × concurrency line chart and heatmap (concurrency level c2, metric Per-request tok/s, data from the built-in mock server)](screenshot-en.png)
+![Earlier results view: status bar, context × concurrency line chart and heatmap (data from the built-in mock server)](screenshot-en.png)
 
-*Screenshot data comes from the built-in mock server (see [Development verification](#development-verification)).*
+*The screenshot shows the earlier results layout (line chart + heatmap); the status bar, history, baseline comparison and exports visible in it are still current. The current results overview is described under [Results](#results). Data comes from the built-in mock server (see [Development verification](#development-verification)).*
 
 ## Quick start
 
@@ -32,8 +32,8 @@ The directives live in the prompt and are best-effort: reasoning models may stil
 
 ## Key rules
 
-- **Context window limit is entered in tokens** on the top row (`400K` / `1M` supported); the rule is `concurrency × (level context + maxTokens of the mode) ≤ limit`, where concurrency is that Decode level's concurrency and is always 1 for Prefill (measured at fixed single concurrency). Over-budget groups are skipped by default (marked Skipped: over limit in the chart, kept as a `skipped` row with the reason in the CSV); checking **Force run** runs them anyway. The plan notice previews how many groups will be skipped before you start, and shows the actual planned formal request count computed after excluding those skipped groups (with **Force run** checked, over-limit groups are included, so the count matches what will really be sent).
-- **Prefill runs first: one formal request per context at fixed single concurrency**. Prefill does not use the concurrency levels at all — each context level gets exactly 1 formal request at c=1, so its formal sample count is 1 per context and its values appear only in the c1 view. Every Prefill group completes before the first Decode group starts.
+- **Context window limit is entered in tokens** on the top row (`400K` / `1M` supported); the rule is `concurrency × (level context + maxTokens of the mode) ≤ limit`, where concurrency is that Decode level's concurrency and is always 1 for Prefill (measured at fixed single concurrency). Over-budget groups are skipped by default (marked Skipped: over limit in the Decode matrix, kept as a `skipped` row with the reason in the CSV); checking **Force run** runs them anyway. The plan notice previews how many groups will be skipped before you start, and shows the actual planned formal request count computed after excluding those skipped groups (with **Force run** checked, over-limit groups are included, so the count matches what will really be sent).
+- **Prefill runs first: one formal request per context at fixed single concurrency**. Prefill does not use the concurrency levels at all — each context level gets exactly 1 formal request at c=1, so its formal sample count is 1 per context and its values appear in the Prefill table only (never in the Decode matrices). Every Prefill group completes before the first Decode group starts.
 - **Decode follows the concurrency levels as the outermost loop**: all Decode groups run first at c=1, then c=2, c=4; levels never interleave. Each group runs one round per level (a round = as many in-flight requests as that level's concurrency), so the Decode formal sample count equals the concurrency level. Total formal requests = number of Prefill context groups + number of Decode base groups × Σ concurrency levels; over-limit groups are still skipped and left out of that total unless **Force run** is checked.
 - **Warm-up defaults to "Auto"**: one single request (c1) at the longest *runnable* Prefill context length is sent before the first runnable Prefill group — the length respects the context budget unless **Force run** is checked, so it is not the longest configured level when that one is skipped; on actually entering a Decode concurrency level, one short-context Decode round at the shortest level runs first (concurrency = that level, once per level). Neither enters the statistics. A single-mode run warms only its own mode: Prefill-only sends just the long Prefill request, Decode-only runs just the per-level Decode rounds. Decode's KV prefix cache is keyed by content and only gets warm with the real prompt, while Prefill's cache is deliberately kept cold. Can also be set to "1 per group" or "Off".
 - `temperature` is fixed at 0; `maxTokens` is set independently per mode; groups run sequentially and formal requests are not retried automatically.
@@ -47,9 +47,18 @@ The English catalog is the `#bench-i18n` script in the file: the Chinese source 
 
 ## Results
 
-- The status bar shows exactly three things: **current measurement item**, **Passed / Tested / Total items** (Passed = items whose group's requests all succeeded; hover for request-level detail), and **total run time**. There are no metric cards — read TTFT and throughput for the selected concurrency level from the line chart / heatmap.
-- One concurrency level and one metric at a time (`c1 / c2 …` and `TTFT / Per-request tok/s / Aggregate tok/s` in the top right); only the c1 view carries Prefill values, higher concurrency views show Decode only. The line chart's X axis = context length levels, each line = one measurement item; the heatmap shows values and background colors for "task × context" (TTFT normalized across the whole table, throughput normalized separately for Prefill / Decode).
-- The line chart supports hover readout: it snaps to the nearest context length level, draws a vertical dashed guide, enlarges the data points, and floats out all values of that column (the header gives level · metric · concurrency level and the better/worse direction).
+- The top status bar keeps exactly three things: **current measurement item**, **Passed / Tested / Total items** (Passed = items whose group's requests all succeeded; hover for request-level detail) and **total run time**.
+- Four summary cards under it read the viewed run at a glance; a card that the run has nothing to back shows `—`:
+  - **Peak Prefill effective tok/s** — the highest effective Prefill rate (`prompt_tokens / TTFT seconds`) across the Prefill context levels; a proxy that includes queueing, network and first-token overhead.
+  - **Fastest group-average single-route Decode** — the highest group mean of the per-request Decode rate (`(completion_tokens - 1) / (last output time − first output time)`).
+  - **Peak aggregate Decode throughput** — the highest group aggregate Decode tok/s (effective output tokens ÷ busy time).
+  - **Exact 8K Prefill TTFT** — TTFT of an exactly 8K Prefill level, in seconds; `—` when no such level ran (8K not configured, skipped as over limit, or a level set that never lands on 8K).
+- The results body is one page, with no chart / concurrency / view switches — the only control is the in-place Decode header toggle described below. The left side is the **Prefill table**: one row per Prefill context length, a proportional bar plus the TTFT in seconds.
+- The right side holds **one matrix per selected Decode category, all shown at once** (there is no category selector, view switch, or tab filter): rows = context length levels, columns = concurrency levels. Cell background shading always follows aggregate throughput, whichever way the Decode header toggle points.
+- **A c1 cell prints one rate only**: per-request and aggregate throughput are identical at concurrency 1, so it shows a single number with no duplicated secondary line.
+- **For c>1 columns, the Decode header toggle swaps which speed is the large number**: by default the group's single-route tok/s is large with aggregate tok/s smaller below; toggled, aggregate tok/s becomes large with single-route below. The toggle only changes emphasis — every matrix stays visible and the aggregate heat is unchanged.
+- Over-limit groups read "Skipped: over limit" in place (reason on hover); cells still pending or missing the metric show `—`.
+- With several categories selected the matrices scroll vertically together; when the window is too narrow for a matrix, that matrix scrolls horizontally inside its own box, so the page itself never scrolls sideways.
 - **Baseline comparison compares speed only**: per group it lists `TTFT mean` and `speed tok/s mean` as "baseline → current" with percentage deltas (lower TTFT is better, ▲ means slower; speed uses the group's own unit, ▲ means faster). It refreshes while a run is in progress; groups not finished yet show "—".
 - The last 10 runs are kept in local history, named "model + time" by default, with inline rename (double-click the name) and multi-select delete; differing parameters are annotated.
 - Export the currently viewed run as a JSON report and CSV details: per-request timing, output text, end-to-end latency, TPOT, token counts, P50/P95, wall-clock throughput, and usage coverage live only in the export files. Output and reasoning text are capped at 32,768 characters each per request.

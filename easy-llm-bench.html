@@ -244,61 +244,208 @@
   table.tbl tbody tr.row-total td{color:var(--ink); border-top:1px solid var(--line-3)}
   .tbl-scroll{overflow-x:auto}
   .tbl-scroll table.tbl{min-width:880px}
-  .chip-row{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}
-  .cs-cap{font-size:10.5px;color:var(--ink-3);letter-spacing:.03em;margin-right:1px}
-  .hd-div{width:1px;height:18px;background:var(--line);flex:0 0 auto}
-  .conc-seg{display:inline-flex;align-items:center;gap:7px}
-  .conc-seg .cs-grp{display:inline-flex;border:1px solid var(--line-3);border-radius:var(--r);overflow:hidden;background:var(--surface-2)}
-  .conc-seg .cs-btn{
-    appearance:none;border:0;border-left:1px solid var(--line);background:transparent;color:var(--ink-2);
-    font-family:var(--mono);font-size:11.5px;padding:5px 10px;line-height:1;cursor:pointer;
+  /* ============ results overview（KPI + Prefill / Decode 面板，结构由脚本生成） ============ */
+  .results-overview{
+    /* 局部色板：视觉只作用于结果概览，不改动全局 token */
+    --ro-ink:#142238; --ro-muted:#596c80; --ro-line:#dce6eb;
+    --ro-surface:#FFFFFF; --ro-surface-2:#F6F9FB; --ro-deep:#F4F8FA;
+    --ro-teal:#21847e; --ro-teal-line:#a9d4cf;
+    /* 5 级 teal 斜坡（浅→深），热力图与图例共用 */
+    --ro-heat-1:#eef7f5; --ro-heat-2:#d8ece9; --ro-heat-3:#bfe0dc; --ro-heat-4:#a2d2cc; --ro-heat-5:#83c2ba;
+    display:flex; flex-direction:column; gap:12px;
+    min-width:0; color:var(--ro-ink);
+    container-type:inline-size;
   }
-  .conc-seg .cs-btn:first-child{border-left:0}
-  .conc-seg .cs-btn:hover:not([aria-pressed="true"]){background:var(--surface-3);color:var(--ink)}
-  .conc-seg .cs-btn[aria-pressed="true"]{background:var(--ink);color:#fff;font-weight:600}
-  .rt-chip{
-    font-family:var(--mono); font-size:11.5px; color:var(--ink-2); line-height:1.5;
-    padding:4px 11px; border:1px solid var(--line-3); border-radius:999px; background:var(--surface);
+  .results-overview:empty{display:none}
+  .result-num{font-family:var(--mono); font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1}
+
+  /* KPI：4 张紧凑扁平白卡，顶部 teal 边 */
+  .result-kpis{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; min-width:0}
+  .result-kpi{
+    background:var(--ro-surface); border:1px solid var(--ro-line); border-top:2px solid var(--ro-teal);
+    border-radius:8px; padding:10px 12px 11px; min-width:0;
   }
-  .rt-chip:hover{border-color:var(--blue); color:var(--ink)}
-  .rt-chip[aria-pressed="true"]{background:var(--blue-soft); border-color:var(--blue); color:var(--blue); font-weight:600}
-  .chart-wrap{padding:6px 4px 0}
-  .chart-wrap svg{display:block;width:100%;height:auto;max-width:100%}
-  .chart-empty{padding:26px 16px;color:var(--ink-3);font-size:12.5px}
-  .chart-legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 14px 12px;font-size:11.5px;color:var(--ink-2)}
-  .chart-legend span{display:inline-flex;align-items:center;gap:5px}
-  .chart-legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
-  .chart-legend .chart-hint{margin-left:auto;color:var(--ink-3);font-size:11px}
-  .grid-line{stroke:var(--line-2);stroke-width:1}
-  .axis-txt{font:11px var(--mono);fill:var(--ink-3)}
-  .axis-name{font:11px var(--sans);fill:var(--ink-3)}
-  .ser-line{fill:none;stroke-width:2}
-  .ser-dot{stroke:#fff;stroke-width:1;transition:r .08s}
-  #chartWrap{position:relative}
-  #chartWrap svg{cursor:crosshair}
-  .chart-guide{stroke:var(--line-3);stroke-width:1;stroke-dasharray:3 3}
-  .chart-hit{fill:transparent;pointer-events:all}
-  .chart-tip{position:absolute;left:0;top:0;z-index:6;pointer-events:none;opacity:0;transition:opacity .12s;
-    min-width:168px;max-width:290px;background:var(--surface);border:1px solid var(--line-3);border-radius:var(--r);
-    box-shadow:0 4px 14px rgba(28,45,69,.14),0 1px 2px rgba(28,45,69,.08);padding:7px 9px}
-  .chart-tip.show{opacity:1}
-  .chart-tip .ct-h{font:600 11.5px var(--mono);color:var(--ink);padding-bottom:4px;margin-bottom:4px;border-bottom:1px solid var(--line-2)}
-  .chart-tip .ct-r{display:flex;align-items:center;gap:7px;font-size:11.5px;line-height:1.6}
-  .chart-tip .ct-r i{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
-  .chart-tip .ct-n{flex:1 1 auto;min-width:0;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .chart-tip .ct-v{flex:0 0 auto;font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
-  .chart-tip .ct-v.na{color:var(--ink-3);font-family:var(--sans)}
-  /* 列宽按列数平均分配（与是否有数据无关），列数多时靠 .tbl-scroll 横向滚动 */
-  table.hm{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:12.5px}
-  table.hm th,table.hm td{padding:9px 12px;border-bottom:1px solid var(--line-2);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  table.hm thead th{font-size:11px;font-weight:600;color:var(--ink-2);background:var(--surface-2);border-bottom:1px solid var(--line)}
-  table.hm th.hm-x{text-align:left;font-family:var(--sans);font-weight:500;color:var(--ink);position:sticky;left:0;z-index:1;background:var(--surface)}
-  table.hm thead th.hm-x{background:var(--surface-2)}
-  table.hm td.hm-cell{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
-  table.hm tr.hm-prefill th.hm-x{font-weight:600}
-  .hm-dot{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:6px;vertical-align:1px}
-  .hm-none{color:var(--line-3)}
-  .hm-skip{color:var(--orange-ink);font-size:11px}
+  .result-kpi-label{
+    display:flex; align-items:center; gap:5px; min-width:0;
+    font-size:11px; color:var(--ro-muted); letter-spacing:.02em; line-height:1.3;
+  }
+  .result-kpi-value{
+    display:flex; align-items:baseline; gap:3px; flex-wrap:wrap; margin-top:6px;
+    font-family:var(--mono); font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1;
+    font-size:24px; line-height:1.1; font-weight:600; color:var(--ro-ink); letter-spacing:-.02em;
+  }
+  .result-kpi-unit{font-family:var(--sans); font-size:11.5px; font-weight:500; color:var(--ro-muted); letter-spacing:0}
+  .result-kpi-meta{font-size:11px; line-height:1.35; color:var(--ro-muted); margin-top:4px; font-variant-numeric:tabular-nums}
+
+  /* 面板网格：Prefill ~31% / Decode ~69% */
+  .result-grid{display:grid; grid-template-columns:31fr 69fr; gap:12px; align-items:start; min-width:0}
+  .result-grid-single{grid-template-columns:minmax(0,1fr)}
+  .result-panel{
+    background:var(--ro-surface); border:1px solid var(--ro-line); border-radius:8px;
+    min-width:0; display:flex; flex-direction:column; overflow:hidden;
+  }
+  .result-panel-head{
+    display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;
+    padding:10px 13px 9px; border-bottom:1px solid var(--ro-line); min-width:0;
+  }
+  .result-panel-title{font-size:13px; font-weight:600; color:var(--ro-ink); letter-spacing:-.01em; line-height:1.3}
+  .result-panel-sub{font-size:11.5px; color:var(--ro-muted); min-width:0}
+  .result-badge{
+    align-self:center; margin-left:auto;
+    font-family:var(--mono); font-size:10.5px; font-weight:600; line-height:1.5; letter-spacing:.02em;
+    color:var(--ro-teal); background:var(--ro-heat-1); border:1px solid var(--ro-teal-line);
+    border-radius:999px; padding:0 7px; white-space:nowrap;
+  }
+  .result-panel-foot{
+    padding:8px 13px; border-top:1px solid var(--ro-line);
+    background:var(--ro-surface-2); font-size:11px; line-height:1.45; color:var(--ro-muted);
+  }
+  .result-empty{padding:26px 14px; text-align:center; font-size:12px; color:var(--ro-muted)}
+
+  /* Prefill：原生表格 + 细进度条（--result-fill 为百分比，条仅作视觉） */
+  .result-prefill-table{width:100%; border-collapse:collapse; font-size:12.5px; min-width:0}
+  .result-prefill-table th,
+  .result-prefill-table td{
+    padding:7px 12px; border-bottom:1px solid var(--ro-line); text-align:right;
+    font-variant-numeric:tabular-nums; white-space:nowrap;
+  }
+  .result-prefill-table thead th{
+    font-size:10.5px; font-weight:600; color:var(--ro-muted); letter-spacing:.03em;
+    background:var(--ro-surface-2); border-bottom:1px solid var(--ro-line); text-align:right;
+  }
+  .result-prefill-table thead th:first-child,
+  .result-prefill-table tbody th{text-align:left}
+  .result-prefill-table tbody th{
+    font-family:var(--sans); font-weight:500; color:var(--ro-ink); text-align:left;
+  }
+  .result-prefill-table tbody td{font-family:var(--mono); color:var(--ro-ink); vertical-align:middle}
+  .result-prefill-table tbody tr:last-child th,
+  .result-prefill-table tbody tr:last-child td{border-bottom:none}
+  .result-prefill-rate{
+    display:grid; grid-template-columns:minmax(56px,1fr) auto; align-items:center; gap:9px;
+    min-width:104px;
+  }
+  .result-prefill-bar{
+    position:relative; height:6px; border-radius:999px;
+    background:var(--ro-heat-1); box-shadow:inset 0 0 0 1px var(--ro-line); overflow:hidden;
+  }
+  .result-prefill-bar::after{
+    content:""; position:absolute; left:0; top:0; bottom:0; border-radius:999px;
+    width:var(--result-fill,0%); max-width:100%; background:var(--ro-teal);
+  }
+  .result-prefill-number{
+    font-family:var(--mono); font-variant-numeric:tabular-nums; font-weight:600;
+    font-size:12.5px; color:var(--ro-ink); min-width:3.4em; text-align:right;
+  }
+
+  /* Decode：上下文 × 并发 矩阵（每个块独立横向滚动，首列 sticky） */
+  .result-matrix-block{padding:10px 0 2px; min-width:0}
+  .result-matrix-block:first-child{padding-top:11px}
+  .result-matrix-block + .result-matrix-block{border-top:1px solid var(--ro-line)}
+  .result-matrix-title{
+    font-size:11px; font-weight:600; letter-spacing:.05em; text-transform:uppercase;
+    color:var(--ro-muted); margin:0 0 7px; padding:0 13px;
+  }
+  .result-matrix-scroll{
+    /* 横向 padding 放在表格单元格上，避免滚动内容在容器 padding 区露出 */
+    overflow-x:auto; overflow-y:visible; max-width:100%; min-width:0;
+    padding:0 0 10px; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain;
+    scrollbar-width:thin;
+  }
+  .result-matrix-scroll::-webkit-scrollbar{height:9px}
+  .result-matrix-scroll::-webkit-scrollbar-thumb{background:#cfdae2; border-radius:999px}
+  .result-matrix-scroll::-webkit-scrollbar-track{background:transparent}
+  .result-matrix-scroll:focus-visible{outline:2px solid var(--focus); outline-offset:-2px; border-radius:6px}
+  .result-matrix{
+    width:100%; border-collapse:separate; border-spacing:0;
+    font-family:var(--mono); font-variant-numeric:tabular-nums; font-size:12px;
+  }
+  .result-matrix th,
+  .result-matrix td{
+    padding:6px 8px; border-bottom:1px solid var(--ro-line); text-align:right; white-space:nowrap;
+    min-width:78px;
+  }
+  .result-matrix thead th{
+    font-size:10.5px; font-weight:600; color:var(--ro-muted); letter-spacing:.02em;
+    background:var(--ro-surface-2); text-align:center;
+  }
+  .result-matrix tbody th{
+    position:sticky; left:0; z-index:2;
+    font-family:var(--sans); font-weight:500; color:var(--ro-ink); text-align:left;
+    background:var(--ro-surface); border-right:1px solid var(--ro-line); min-width:96px;
+  }
+  .result-matrix thead th:first-child{
+    position:sticky; left:0; z-index:3; text-align:left;
+    background:var(--ro-surface-2); border-right:1px solid var(--ro-line); min-width:96px;
+  }
+  .result-matrix th:first-child{padding-left:13px}
+  .result-matrix thead th:first-child{text-align:left}
+  .result-matrix th:last-child,
+  .result-matrix td:last-child{padding-right:13px}
+  .result-matrix tbody tr:last-child th,
+  .result-matrix tbody tr:last-child td{border-bottom:none}
+  .result-matrix td{padding:3px 6px; text-align:center; vertical-align:middle}
+  /* 显式高度让内层色块按实际行高拉伸；表格仍由最高的内容决定行高。 */
+  .result-matrix td.nd{height:1px; padding:3px 4px}
+  .result-cell{
+    --result-heat:var(--ro-heat-1);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    min-width:70px; min-height:100%; padding:5px 8px; text-align:center;
+    background:var(--result-heat); border:1px solid var(--ro-line); border-radius:5px;
+  }
+  .result-cell-main{font-family:var(--mono); font-weight:600; font-size:12.5px; line-height:1.25; color:var(--ro-ink)}
+  .result-cell-sub{font-family:var(--mono); font-size:10.5px; line-height:1.25; color:var(--ro-muted)}
+  .result-cell-empty{
+    background:transparent; border-color:transparent;
+    padding:5px 0;
+    font-size:11.5px; color:#93a5b6;
+  }
+  .result-cell-peak{
+    border-color:var(--ro-teal); box-shadow:inset 0 0 0 1px var(--ro-teal);
+  }
+
+  /* 热力图例：与 .result-cell 的 --result-heat 使用同一 5 级色 */
+  .result-heat-legend{
+    display:flex; align-items:center; gap:7px; flex-wrap:wrap;
+    padding:8px 13px; border-top:1px solid var(--ro-line);
+    font-size:10.5px; color:var(--ro-muted);
+  }
+  .result-heat-swatches{display:inline-flex; align-items:center; gap:2px}
+  .result-heat-swatches i{display:block; width:16px; height:8px; border-radius:2px; box-shadow:inset 0 0 0 1px rgba(33,132,126,.14)}
+  .result-heat-swatches i:nth-child(1){background:var(--ro-heat-1)}
+  .result-heat-swatches i:nth-child(2){background:var(--ro-heat-2)}
+  .result-heat-swatches i:nth-child(3){background:var(--ro-heat-3)}
+  .result-heat-swatches i:nth-child(4){background:var(--ro-heat-4)}
+  .result-heat-swatches i:nth-child(5){background:var(--ro-heat-5)}
+  /* 紧凑版：直接放进 Decode 面板头部，窄宽度时随 flex-wrap 换行 */
+  .result-heat-legend-inline{
+    padding:0; border:0; gap:5px; font-size:10px; line-height:1.2; align-self:center;
+  }
+  .result-heat-legend-inline .result-heat-swatches i{width:13px; height:7px}
+  /* Decode 主值切换：成对标签按钮，仅当矩阵存在 c>1 时出现在头部右侧 */
+  .result-rate-toggle{
+    display:inline-flex; align-items:center; gap:2px; align-self:center; flex:0 0 auto; margin-left:auto;
+    padding:2px; border:1px solid var(--ro-line); border-radius:6px; background:var(--ro-surface-2);
+  }
+  .result-panel-head:has(.result-rate-toggle) > .result-badge{margin-left:0}
+  .result-rate-btn{
+    appearance:none; -webkit-appearance:none; margin:0; border:1px solid transparent; background:none;
+    border-radius:4px; padding:2px 7px; font-family:var(--sans); font-size:10.5px; line-height:1.5;
+    color:var(--ro-muted); cursor:pointer; white-space:nowrap;
+  }
+  .result-rate-btn:hover{color:var(--ro-ink)}
+  .result-rate-btn.on{background:var(--ro-surface); border-color:var(--ro-teal-line); color:var(--ro-teal); font-weight:600}
+  .result-rate-btn:focus-visible{outline:2px solid var(--focus); outline-offset:1px}
+
+  /* 窄宽度：KPI 2 列 → 1 列，面板上下堆叠（按结果区块自身宽度判断，与侧栏无关） */
+  @container (max-width:820px){
+    .result-grid{grid-template-columns:minmax(0,1fr)}
+    .result-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @container (max-width:430px){
+    .result-kpis{grid-template-columns:minmax(0,1fr)}
+    .result-kpi-value{font-size:20px}
+  }
   .grp-tag{display:inline-block; font-family:var(--mono); font-size:10.5px; color:var(--ink-2); background:var(--surface-2); border:1px solid var(--line-2); border-radius:999px; padding:1px 6px; margin-left:7px; vertical-align:1px}
   .grp-tag.warn{color:var(--orange-ink); background:var(--orange-soft); border-color:var(--orange)}
   .head-hint{font-size:11px; color:var(--ink-3)}
@@ -559,24 +706,8 @@
       </div>
     </div>
 
-    <!-- group summary -->
-    <div class="card">
-      <div class="card-head">
-        <div class="card-title"><span class="tick"></span>上下文 × 并发</div>
-        <div class="spacer"></div>
-        <div class="conc-seg hide" id="concWrap"><span class="cs-cap">并发</span><div class="cs-grp" id="concChips" role="group" aria-label="并发档"></div></div>
-        <span class="hd-div hide" id="chipsDiv" aria-hidden="true"></span>
-        <div class="chip-row" id="metricChips" role="group" aria-label="指标">
-          <span class="cs-cap">指标</span>
-          <button type="button" class="rt-chip" data-metric="ttft" aria-pressed="true">TTFT</button>
-          <button type="button" class="rt-chip" data-metric="single" aria-pressed="false" title="单路 = 每条请求自身速率的均值（Prefill 用 TTFT 窗口、Decode 用首字到末字），与总吞吐同分母口径。">单路 tok/s</button>
-          <button type="button" class="rt-chip" data-metric="agg" aria-pressed="false" title="总吞吐 = 组内总 token ÷ 忙碌时间（Σ每请求活跃窗口 ÷ 并发数）。与单路同分母，所以并发 1 时两者相等；含派发间隙与收尾空转的墙钟产能见导出 JSON 的 wall*Throughput 字段。">总吞吐 tok/s</button>
-        </div>
-      </div>
-      <div class="card-body" id="chartWrap"></div>
-      <div class="card-body tight" id="summaryWrap"></div>
-      <div class="foot-note" id="summaryNote"></div>
-    </div>
+    <!-- results overview：全部内容由脚本 (#resultsOverview) 生成 -->
+    <div id="resultsOverview" class="results-overview"></div>
 
 
     <!-- history -->
@@ -2539,6 +2670,7 @@
     " 基线": " Baseline",
     " 等": " etc",
     "API Key（仅内存）": "API Key (memory only)",
+    "Decode 主值优先项": "Decode primary metric",
     "Decode 任务类别": "Decode task categories",
     "Decode 请求的 max_tokens。决定生成窗口长度，越大样本越多但耗时越长。它也计入上下文预算（上下文 + max_tokens ≤ 上限）。": "max_tokens for Decode requests. Determines the generation window length: larger values give more samples but take longer. It also counts toward the context budget (context + max_tokens ≤ limit).",
     "LLM 测量台": "LLM Bench",
@@ -2765,7 +2897,60 @@
     "；": "; ",
     "；未启用预热。": "; warm-up disabled.",
     "；预热 {n} 条（每组正式轮之前 1 条，不计入统计）。": "; warm-up {n} requests (1 before each group's formal round, excluded from statistics).",
-    "；预热 {n} 条（自动：Decode 每个实际运行的并发档 1 轮最短档位{pre}，不计入统计）。": "; warm-up {n} requests (automatic: 1 round of the shortest context level for each concurrency level that runs Decode{pre}, excluded from statistics)."
+    "；预热 {n} 条（自动：Decode 每个实际运行的并发档 1 轮最短档位{pre}，不计入统计）。": "; warm-up {n} requests (automatic: 1 round of the shortest context level for each concurrency level that runs Decode{pre}, excluded from statistics).",
+    "8K Prefill · TTFT": "8K Prefill · TTFT",
+    "Decode 吞吐矩阵": "Decode throughput matrix",
+    "Decode 峰值总吞吐": "Decode peak aggregate throughput",
+    "Decode 最快单路": "Fastest Decode per-request",
+    "Prefill 峰值有效吞吐": "Peak Prefill effective throughput",
+    "Prefill 常规固定 c1；条形按本表最大有效吞吐归一。": "Prefill normally runs at c1; bars are normalized to the highest effective throughput in this table.",
+    "Prefill 有效吞吐": "Prefill effective throughput",
+    "c1 · {n} 组": "c1 · {n} group(s)",
+    "{cat} · 上下文 × 并发矩阵": "{cat} · context × concurrency matrix",
+    "{n} 个类别": "{n} categories",
+    "{n} 档": "{n} levels",
+    "上下文": "Context",
+    "单元格速度均为 tok/s；C1 只显示一个速度。": "All rates are in tok/s. C1 shows one rate.",
+    "并发 > 1：单路在上，Σ 总吞吐在下。": "Concurrency > 1: per-request above, Σ aggregate below.",
+    "并发 > 1：Σ 总吞吐在上，单路在下。": "Concurrency > 1: Σ aggregate above, per-request below.",
+    "速度 {v} tok/s": "Rate {v} tok/s",
+    "低": "Low",
+    "全部失败": "All failed",
+    "全部超限跳过": "All skipped: over limit",
+    "单路 {v} tok/s": "per-request {v} tok/s",
+    "单路 {v}": "per-request {v}",
+    "单路优先": "Per-request first",
+    "失败 {n}": "{n} failed",
+    "实际 prompt tokens ÷ TTFT；TTFT 以秒计。": "Actual prompt tokens ÷ TTFT; TTFT is in seconds.",
+    "尚无测量数据。运行后给出 Prefill 有效吞吐与 Decode 并发矩阵。": "No measurement data yet. After a run you get Prefill effective throughput and Decode concurrency matrices.",
+    "尚未产出结果": "No results yet",
+    "已停止": "Stopped",
+    "平均 TTFT（秒）": "Mean TTFT (s)",
+    "待测": "Pending",
+    "总吞吐 {v} tok/s": "aggregate {v} tok/s",
+    "总吞吐优先": "Aggregate first",
+    "大号数字显示单路均值 tok/s，总吞吐以小字显示在下方": "Show per-request mean tok/s as the large number, aggregate throughput below in smaller type",
+    "大号数字显示 Σ 总吞吐，单路均值以小字显示在下方": "Show Σ aggregate throughput as the large number, per-request mean below in smaller type",
+    "总吞吐颜色图例：低到高": "Aggregate throughput color legend: low to high",
+    "成功 {ok}/{n}": "success {ok}/{n}",
+    "暂无可用数据": "No usable data",
+    "有效吞吐 tok/s": "Effective throughput tok/s",
+    "未测：{cat} · {ctx} · c{c}": "Not measured: {cat} · {ctx} · c{c}",
+    "本次未包含 8K 档": "This run has no 8K level",
+    "无法计算速率": "Unable to compute rate",
+    "TTFT 不可用": "TTFT unavailable",
+    "本次未测 {m}": "{m} not measured in this run",
+    "缺少 c1 数据": "No c1 data",
+    "缺少 usage": "Missing usage",
+    "缺少 usage 数据": "Missing usage data",
+    "行内 cN 表示该档缺少 c1 数据，改取最低实际并发 cN 的均值。": "A cN badge means this level has no c1 data, so the lowest actual concurrency cN was used instead.",
+    "该档缺少 c1 数据，改取最低实际并发 c{c}。": "No c1 data at this level; using the lowest actual concurrency c{c}.",
+    "超限跳过：{r}": "Skipped (over limit): {r}",
+    "输入长度": "Input length",
+    "进行中": "Running",
+    "进行中 {done}/{planned}": "running {done}/{planned}",
+    "颜色按全部 Decode 组的总吞吐归一；描边 = 全局最佳总吞吐。悬停单元格看 TTFT 与成功数。": "Colors are normalized across all Decode groups' aggregate throughput; the outline marks the global best. Hover a cell for TTFT and success counts.",
+    "高": "High"
   };
 </script>
 <script id="bench-app">
@@ -2793,14 +2978,13 @@
   var state = {
     lang: "zh",                   // 界面语言：zh / en（中文原文即 i18n key）
     modes: ["prefill", "decode"],   // 可同时勾选，一并测量
-    conc: 0,                      // 结果视图当前并发档
-    metric: "ttft",               // 结果视图当前指标
     run: null,
     controller: null,
     running: false,
     multiConc: false,    // 本次 run 是否存在多个并发档（影响组名展示）
     history: [],
     histExpanded: false,     // 历史区域整体展开状态（列表限高 5 条）
+    decodePrimary: "single", // Decode c>1 主值口径：single = 单路均值 / agg = Σ 总吞吐（默认单路）
     histSel: {},             // 历史记录多选（按条目 id），用于批量删除
     baselineId: "",
     viewing: null, // 展示历史时的 run
@@ -2814,8 +2998,7 @@
     _runGen: 0,        // 运行代次，防止上一 run 的定时器/回调污染下一 run
     _rt: null,         // 节流定时器
     _pendingRun: null, // 节流待渲染的 run
-    _concSig: "",      // 并发 chip 上一次构建的档位集合（相同则复用节点）
-    _viewFp: "",       // 结果视图指纹：数据未变时跳过图表与热力表重建
+    _viewFp: "",       // 结果总览指纹：数据未变时跳过重建
     _warnFp: "",       // 运行提示指纹
     _cmpFp: "",        // 基线对比内容指纹（运行中避免无谓重建）
   };
@@ -2830,7 +3013,7 @@
   var EN = window.LLMBENCH_I18N || {};
   var DOC_TITLE = "LLM 测量台 · Prefill / Decode 基准";
   var NO_I18N = ["statusText", "topDone", "topWall", "lenNote", "planNote", "cats",
-    "usageChip", "bannerWarnText", "chartWrap", "summaryWrap", "summaryNote", "runWarnList", "cmpNote", "errors",
+    "usageChip", "bannerWarnText", "resultsOverview", "runWarnList", "cmpNote", "errors",
     "histCount", "histList", "baselineSel", "viewingText", "engineVersion", "btnDelSel", "btnHistToggle",
     "cfgSaved"];
   var NO_SEL = "#" + NO_I18N.join(",#");
@@ -3259,12 +3442,11 @@
     // 并发档只作用于 Decode：纯 Prefill 时禁用输入（保留已填值），避免无关字段参与校验
     if ($("concurrency")) $("concurrency").disabled = !dec;
     validate();
-    if (!state.run && !state.viewing) updateEmptyMode();
+    if (!state.run && !state.viewing) renderEmpty();
   }
   function updateEmptyMode() {
     $("topDone").innerHTML = "0<small>/0</small>"; $("topWall").textContent = "—";
-    $("chartWrap").innerHTML = "";
-    $("summaryNote").textContent = "";
+    var ov = $("resultsOverview"); if (ov) ov.innerHTML = "";
   }
 
   // ---------- categories ----------
@@ -3346,7 +3528,7 @@
     // 开始新一轮：清理上一轮视图与挂起的定时器，重置代次
     state.viewing = null; state.viewingEntry = null; $("viewingBar").classList.add("hide"); hideCompare();
     clearRunTimer(); state._pendingRun = null;
-    state._viewFp = ""; state._concSig = ""; state._warnFp = "";
+    state._viewFp = ""; state._warnFp = "";
     var gen = ++state._runGen;
     var cfg = buildConfig(v.lengths);
     state.liveStartedAt = performance.now();
@@ -3519,10 +3701,8 @@
     if (!view) { renderEmpty(); return; }
     state.multiConc = levelsOf(view).length > 1;
     renderWarnings(view);
-    var lv = levelsOf(view);
-    if (lv.length && lv.indexOf(state.conc) < 0) state.conc = lv[0];
     renderTopStatus(view);
-    renderSummaryTable(view);
+    renderOverview(view);
     enableExport(!!(state.viewing || state.run));
     maybeCompare();   // 运行中也跟着刷新（maybeCompare 内部按指纹决定是否重建）
   }
@@ -3563,10 +3743,14 @@
     invalidateView();
     updateEmptyMode();
     enableExport(false);
-    $("summaryWrap").innerHTML = ""; $("summaryWrap").appendChild(el("div", { "class": "wf-empty", text: t("尚无测量数据。运行后按「上下文 × 并发」给出折线图与热力表。") }));
-    $("summaryNote").textContent = "";
+    var ov = $("resultsOverview");
+    if (ov) {
+      var grid = el("div", { "class": "result-grid result-grid-single" });
+      var panel = el("div", { "class": "result-panel" });
+      panel.appendChild(el("div", { "class": "result-empty", text: t("尚无测量数据。运行后给出 Prefill 有效吞吐与 Decode 并发矩阵。") }));
+      grid.appendChild(panel); ov.appendChild(grid);
+    }
     renderWarnings({});
-    updateEmptyMode();
   }
 
   // ---------- percentile (engine percentile is 0..100) ----------
@@ -3601,20 +3785,12 @@
     var c = (g && g.concurrency) || 1;
     return (g && g.label ? loc(g.label) : t("组")) + (state.multiConc ? " ·c" + c : "");
   }
-  function shortLabel(l) { var s = String(l || ""); return s.length > 12 ? s.slice(0, 11) + "…" : s; }
 
   function itemLabel(g) {
     if (g.mode === "prefill") return "Prefill";
     var c = (state.cats || []).filter(function (x) { return x.id === g.category; })[0];
     return t(c ? c.name : String(g.category || "Decode"));
   }
-  function catColor(catId) {
-    var ids = (state.cats || []).map(function (c) { return c.id; });
-    return CAT_COLORS[Math.max(0, ids.indexOf(catId)) % CAT_COLORS.length];
-  }
-  var METRIC_LABEL = { ttft: "TTFT", single: t("单路 tok/s"), agg: t("总吞吐 tok/s") };
-  var PREFILL_COLOR = "#64748B";
-  var CAT_COLORS = ["#2563C9", "#E07B39", "#2F9E72", "#D9A520", "#8B5CF6", "#0E8577"];
   function levelsOf(run) {
     var out = [];
     (run.groups || []).forEach(function (g) {
@@ -3622,288 +3798,501 @@
     });
     return out.sort(function (a, b) { return a - b; });
   }
-  function ctxsOf(run) {
-    var out = [];
-    (run.groups || []).forEach(function (g) {
-      var c = g.inputChars || 0; if (out.indexOf(c) < 0) out.push(c);
-    });
-    return out.sort(function (a, b) { return a - b; });
+  // ---------- results overview ----------
+  // 只读看板：4 张 KPI + 左侧 Prefill 表 + 右侧 Decode 矩阵（按类别纵向排列）。
+  // 所有数值都来自现有 groupStat / 引擎 summary；缺失就显示 —，不做估算或替换数据。
+  // 热力色阶只用 CSS 的离散 5 级 --ro-heat-N，与图例保持同一契约；
+  // 最低有效档为 1，非有限/负数一律落到 1（CSS 默认也是 --ro-heat-1）。
+  function numOk(v) { return typeof v === "number" && isFinite(v); }
+  function gConc(g) { return (g && g.concurrency) || 1; }
+  function gCtx(g) { return g && g.inputChars != null ? g.inputChars : 0; }
+  function groupsOf(run, mode) {
+    return (run && run.groups ? run.groups : []).filter(function (g) { return g.mode === mode; });
   }
-  // 行 = 测量项目（Prefill + 各 Decode 类别），列 = 上下文档位；限定在选中并发档内
-  function viewRows(run, level) {
-    var cats = (state.cats || []).map(function (c) { return c.id; });
-    var rows = [], byKey = {};
-    (run.groups || []).forEach(function (g) {
-      if ((g.concurrency || 1) !== level) return;
-      var key = g.mode === "prefill" ? "prefill" : "decode:" + g.category;
-      var row = byKey[key];
-      if (!row) {
-        row = byKey[key] = {
-          key: key, mode: g.mode, category: g.category || null,
-          label: g.mode === "prefill" ? "Prefill" : (itemLabel(g)),
-          order: g.mode === "prefill" ? -1 : Math.max(0, cats.indexOf(g.category)),
-          color: g.mode === "prefill" ? PREFILL_COLOR : CAT_COLORS[Math.max(0, cats.indexOf(g.category)) % CAT_COLORS.length],
-          cells: {}
-        };
-        rows.push(row);
+  function heatStep(ratio) {
+    if (!numOk(ratio)) return 1;
+    var r = Math.max(0, Math.min(1, ratio));
+    return Math.max(1, Math.min(5, Math.ceil(r * 5)));
+  }
+  function heatVar(ratio) { return "var(--ro-heat-" + heatStep(ratio) + ")"; }
+  function fmtSecFromMs(ms) {
+    if (!numOk(ms) || ms < 0) return "—";
+    var s = ms / 1000;
+    return s < 0.01 ? s.toFixed(3) : s.toFixed(2);
+  }
+  function groupErrText(g) {
+    var r = (g.records || []).find(function (x) { return (x.status === "error" || x.status === "timeout") && x.error; });
+    return r ? String(r.error).slice(0, 240) : "";
+  }
+  // 组的完整口径说明：用于单元格 title / aria-label，TTFT 与计数只在这里出现
+  // rateMode = "c1" 时只给一个速度（speedMean 优先，缺失退 aggTps），避免 c1 重复两个等值速率；
+  // 其余情况保持原样，同时给出「单路」「总吞吐」两个不同标签。
+  function c1RateOf(gs) {
+    if (numOk(gs.speedMean)) return { v: gs.speedMean, kind: "single" };
+    if (numOk(gs.aggTps)) return { v: gs.aggTps, kind: "agg" };
+    return null;
+  }
+  function groupDetail(g, gs, rateMode) {
+    var bits = [loc(g.label), "c" + gConc(g)];
+    if (numOk(gs.ttftMean)) bits.push(t("TTFT {v} s", { v: fmtSecFromMs(gs.ttftMean) }));
+    if (rateMode === "c1") {
+      var cr = c1RateOf(gs);
+      if (cr) bits.push(t("速度 {v} tok/s", { v: cr.kind === "single" ? fmt(cr.v, 1) : fmtInt(cr.v) }));
+    } else {
+      if (numOk(gs.speedMean)) bits.push(t("单路 {v} tok/s", { v: fmt(gs.speedMean, 1) }));
+      if (numOk(gs.aggTps)) bits.push(t("总吞吐 {v} tok/s", { v: fmtInt(gs.aggTps) }));
+    }
+    bits.push(t("成功 {ok}/{n}", { ok: gs.success, n: gs.total }));
+    if (g.status === "running") bits.push(t("进行中 {done}/{planned}", { done: gs.completed, planned: gs.planned != null ? gs.planned : gs.total }));
+    else if (g.status === "pending") bits.push(t("待测"));
+    else if (g.status === "skipped") bits.push(t("超限跳过：{r}", { r: loc(g.skipReason || g.overReason) || t("超出模型上下文上限") }));
+    else if (g.status === "failed" || (g.status === "completed" && !gs.success && gs.completed)) {
+      var err = groupErrText(g); bits.push(t("失败") + (err ? t("：") + err : ""));
+    } else if (g.status === "stopped") bits.push(t("已停止"));
+    return bits.join(" · ");
+  }
+  function groupAbsence(list, mode, successMsg) {
+    if (!list.length) return t("本次未测 {m}", { m: MODE_LABEL[mode] || mode });
+    var success = 0, active = 0, skipped = 0, failed = 0, stopped = 0;
+    list.forEach(function (g) {
+      var gs = groupStat(g, g.mode);
+      if (gs.success > 0) success++;
+      if (g.status === "skipped") skipped++;
+      else if (g.status === "pending" || g.status === "running") active++;
+      else if (g.status === "stopped") stopped++;
+      else if (g.status === "failed" || (g.status === "completed" && !gs.success && gs.completed)) failed++;
+    });
+    if (active) return t("尚未产出结果");
+    if (success) return successMsg || t("缺少 usage 数据");
+    if (skipped === list.length) return t("全部超限跳过");
+    if (failed) return t("全部失败");
+    if (stopped) return t("已停止");
+    return t("暂无可用数据");
+  }
+  // 有成功请求却拿不到速率时区分两种原因：完全没有 usage，或 usage 齐全但窗口/输出不足。
+  function rateMissingText(gs) {
+    return numOk(gs.usageCov) && gs.usageCov === 0 ? t("缺少 usage") : t("无法计算速率");
+  }
+  function kpiCard(label, value, unit, meta, title) {
+    var card = el("div", { "class": "result-kpi" });
+    card.appendChild(el("div", { "class": "result-kpi-label", text: label }));
+    var val = el("div", { "class": "result-kpi-value", text: value });
+    if (unit) val.appendChild(el("span", { "class": "result-kpi-unit", text: unit }));
+    card.appendChild(val);
+    card.appendChild(el("div", { "class": "result-kpi-meta", text: meta }));
+    if (title) card.title = title;
+    return card;
+  }
+  function buildKpis(run) {
+    var wrap = el("div", { "class": "result-kpis" });
+    var pre = groupsOf(run, "prefill"), dec = groupsOf(run, "decode");
+    function pickMax(list, key) {
+      var best = null, bestV = null;
+      list.forEach(function (g) {
+        var gs = groupStat(g, g.mode);
+        if (numOk(gs[key]) && (!numOk(bestV) || gs[key] > bestV)) { bestV = gs[key]; best = g; }
+      });
+      return { group: best, value: bestV };
+    }
+    // 1) Prefill 峰值有效吞吐：只看 c1 组（Prefill 固定 c1，c1 时单路均值 = 总吞吐）
+    var c1Pre = pre.filter(function (g) { return gConc(g) === 1; });
+    var preBest = pickMax(c1Pre, "speedMean");
+    var preMeta = preBest.group
+      ? fmtCtx(gCtx(preBest.group)) + " · c1"
+      : (pre.length && !c1Pre.length ? t("缺少 c1 数据") : groupAbsence(c1Pre, "prefill", t("无法计算速率")));
+    wrap.appendChild(kpiCard(t("Prefill 峰值有效吞吐"), preBest.group ? fmtInt(preBest.value) : "—", "tok/s",
+      preMeta, preBest.group ? groupDetail(preBest.group, groupStat(preBest.group, preBest.group.mode)) : ""));
+
+    // 2) Decode 最快单路均值
+    function decMeta(g) { return itemLabel(g) + " · " + fmtCtx(gCtx(g)) + " · c" + gConc(g); }
+    var decSingle = pickMax(dec, "speedMean");
+    var decSingleMeta = decSingle.group ? decMeta(decSingle.group) : groupAbsence(dec, "decode", t("无法计算速率"));
+    wrap.appendChild(kpiCard(t("Decode 最快单路"), decSingle.group ? fmt(decSingle.value, 1) : "—", "tok/s",
+      decSingleMeta, decSingle.group ? groupDetail(decSingle.group, groupStat(decSingle.group, decSingle.group.mode)) : ""));
+
+    // 3) Decode 峰值总吞吐
+    var decAgg = pickMax(dec, "aggTps");
+    var decAggMeta = decAgg.group ? decMeta(decAgg.group) : groupAbsence(dec, "decode", t("无法计算速率"));
+    wrap.appendChild(kpiCard(t("Decode 峰值总吞吐"), decAgg.group ? fmtInt(decAgg.value) : "—", "tok/s",
+      decAggMeta, decAgg.group ? groupDetail(decAgg.group, groupStat(decAgg.group, decAgg.group.mode)) : ""));
+
+    // 4) 精确 8K 档 Prefill 平均 TTFT（秒）；没有 8K 档就留空提示，不做替代
+    var k8 = pre.filter(function (g) { return gCtx(g) === 8192 && gConc(g) === 1; });
+    var t8 = [], t8group = null;
+    k8.forEach(function (g) {
+      var gs = groupStat(g, g.mode);
+      if (numOk(gs.ttftMean)) { t8.push(gs.ttftMean); if (!t8group) t8group = g; }
+    });
+    var t8val = t8.length ? t8.reduce(function (a, b) { return a + b; }, 0) / t8.length : null;
+    var t8ctx = pre.filter(function (g) { return gCtx(g) === 8192; });
+    var t8meta = numOk(t8val) ? t("c1 · {n} 组", { n: t8.length })
+      : (k8.length ? groupAbsence(k8, "prefill", t("TTFT 不可用"))
+        : (t8ctx.length ? t("缺少 c1 数据") : (pre.length ? t("本次未包含 8K 档") : groupAbsence(pre, "prefill"))));
+    wrap.appendChild(kpiCard(t("8K Prefill · TTFT"), numOk(t8val) ? fmtSecFromMs(t8val) : "—", "s", t8meta,
+      t8group ? groupDetail(t8group, groupStat(t8group, t8group.mode)) : ""));
+    return wrap;
+  }
+
+  // 每个上下文档位一行；优先 c1，缺少 c1 的旧记录取最低实际并发并明确标注
+  function prefillRows(run) {
+    var by = {};
+    groupsOf(run, "prefill").forEach(function (g) {
+      var k = gCtx(g); (by[k] || (by[k] = [])).push(g);
+    });
+    return Object.keys(by).map(Number).sort(function (a, b) { return a - b; }).map(function (ctx) {
+      var list = by[ctx].slice().sort(function (a, b) {
+        if (gConc(a) !== gConc(b)) return gConc(a) - gConc(b);
+        return groupStat(b, b.mode).success - groupStat(a, a.mode).success;
+      });
+      return { ctx: ctx, group: list[0], c: gConc(list[0]) };
+    });
+  }
+  function buildPrefillPanel(run) {
+    var panel = el("div", { "class": "result-panel" });
+    var head = el("div", { "class": "result-panel-head" });
+    head.appendChild(el("h2", { "class": "result-panel-title", text: t("Prefill 有效吞吐") }));
+    head.appendChild(el("div", { "class": "result-panel-sub", text: t("实际 prompt tokens ÷ TTFT；TTFT 以秒计。") }));
+    var rows = prefillRows(run);
+    head.appendChild(el("span", { "class": "result-badge", text: t("{n} 档", { n: rows.length }) }));
+    panel.appendChild(head);
+
+    var maxRate = null;
+    rows.forEach(function (r) {
+      var v = groupStat(r.group, r.group.mode).speedMean;
+      if (numOk(v) && (!numOk(maxRate) || v > maxRate)) maxRate = v;
+    });
+
+    var table = el("table", { "class": "result-prefill-table" });
+    table.appendChild(el("caption", { "class": "sr-only", text: t("Prefill 有效吞吐") }));
+    var hr = el("tr");
+    hr.appendChild(el("th", { scope: "col", text: t("输入长度") }));
+    hr.appendChild(el("th", { scope: "col", text: t("有效吞吐 tok/s") }));
+    hr.appendChild(el("th", { scope: "col", text: t("平均 TTFT（秒）") }));
+    var thead = el("thead"); thead.appendChild(hr); table.appendChild(thead);
+    var tb = el("tbody");
+    var fallbackC = false;
+    rows.forEach(function (row) {
+      var g = row.group, gs = groupStat(g, g.mode);
+      var tr = el("tr");
+      var th = el("th", { scope: "row", text: fmtCtx(row.ctx) });
+      if (row.c !== 1) {
+        fallbackC = true;
+        th.appendChild(el("span", { "class": "result-badge", text: "c" + row.c,
+          title: t("该档缺少 c1 数据，改取最低实际并发 c{c}。", { c: row.c }) }));
       }
-      row.cells[g.inputChars || 0] = g;
+      tr.appendChild(th);
+
+      var detail = groupDetail(g, gs);
+      var rateTd = el("td");
+      var rate = el("div", { "class": "result-prefill-rate" });
+      if (numOk(gs.speedMean)) {
+        var pct = numOk(maxRate) && maxRate > 0 ? Math.max(0, Math.min(100, gs.speedMean / maxRate * 100)) : 0;
+        rate.appendChild(el("span", { "class": "result-prefill-bar", style: "--result-fill:" + pct.toFixed(2) + "%" }));
+        rate.appendChild(el("span", { "class": "result-prefill-number", text: fmtInt(gs.speedMean) }));
+      } else {
+        var miss = gs.success > 0 ? rateMissingText(gs) : "";
+        if (miss) detail += " · " + miss;
+        var num = el("span", { "class": "result-prefill-number",
+          text: gs.success > 0 ? "—"
+            : g.status === "skipped" ? t("超限跳过") : g.status === "pending" ? t("待测")
+              : g.status === "running" ? t("进行中") : g.status === "failed" ? t("失败")
+                : g.status === "stopped" ? t("已停止") : "—" });
+        if (miss) num.title = miss;
+        rate.appendChild(num);
+      }
+      rateTd.title = detail; rateTd.setAttribute("aria-label", detail);
+      rateTd.appendChild(rate);
+      tr.appendChild(rateTd);
+
+      var ttftTd = el("td");
+      ttftTd.textContent = numOk(gs.ttftMean) ? fmtSecFromMs(gs.ttftMean) : "—";
+      if (!numOk(gs.ttftMean) && gs.success > 0) ttftTd.title = t("TTFT 不可用");
+      tr.appendChild(ttftTd);
+      tb.appendChild(tr);
     });
-    rows.sort(function (a, b) { return (a.order - b.order) || a.label.localeCompare(b.label); });
-    return rows;
+    table.appendChild(tb);
+    panel.appendChild(table);
+
+    var foot = el("div", { "class": "result-panel-foot" });
+    foot.appendChild(el("div", { "class": "result-panel-sub",
+      text: t("Prefill 常规固定 c1；条形按本表最大有效吞吐归一。") }));
+    if (fallbackC) foot.appendChild(el("div", { "class": "result-panel-sub",
+      text: t("行内 cN 表示该档缺少 c1 数据，改取最低实际并发 cN 的均值。") }));
+    panel.appendChild(foot);
+    return panel;
   }
-  function metricVal(g, metric) {
-    var gs = groupStat(g, g.mode);
-    return metric === "ttft" ? gs.ttftMean : metric === "single" ? gs.speedMean : gs.aggTps;
+
+  function decodeCats(run) {
+    var dec = groupsOf(run, "decode");
+    var order = (state.cats || []).map(function (c) { return c.id; });
+    var ids = [];
+    dec.forEach(function (g) {
+      var id = g.category == null ? "" : String(g.category);
+      if (ids.indexOf(id) < 0) ids.push(id);
+    });
+    ids.sort(function (a, b) {
+      var ia = order.indexOf(a), ib = order.indexOf(b);
+      if (ia < 0) ia = 999; if (ib < 0) ib = 999;
+      return (ia - ib) || String(a).localeCompare(String(b));
+    });
+    return ids.map(function (id) {
+      return { id: id, groups: dec.filter(function (g) { return (g.category == null ? "" : String(g.category)) === id; }) };
+    });
   }
-  function fmtMetric(metric, v) {
-    if (v == null || isNaN(v)) return "—";
-    var unit = metric === "ttft" ? " ms" : " tok/s";
-    return Math.round(v).toLocaleString("en-US") + unit;
+  function decodeRatePrimary() { return state.decodePrimary === "agg" ? "agg" : "single"; }
+  // 头部说明随当前口径变化；c1 只有一个速度，不涉及主/次之分
+  function decodeMainHint(multi) {
+    var hint = t("单元格速度均为 tok/s；C1 只显示一个速度。");
+    if (!multi) return hint;
+    return hint + " " + (decodeRatePrimary() === "agg"
+      ? t("并发 > 1：Σ 总吞吐在上，单路在下。")
+      : t("并发 > 1：单路在上，Σ 总吞吐在下。"));
   }
-  function heatColor(ratio) {
-    var a = 0.05 + 0.5 * Math.max(0, Math.min(1, ratio || 0));
-    return "rgba(37,99,201," + a.toFixed(3) + ")";
+  function setDecodeRate(mode) {
+    if (mode !== "single" && mode !== "agg") return;
+    if (decodeRatePrimary() === mode) return;
+    state.decodePrimary = mode;
+    saveUiState();
+    invalidateView();
+    var r = state.viewing || state._pendingRun || state.run;
+    if (r) renderRun(r); else renderEmpty();
+    // 重建后把焦点还给同一口径按钮，键盘操作不丢位置（滚动由 renderOverview 恢复）
+    var ov = $("resultsOverview");
+    var fb = ov ? ov.querySelector('.result-rate-btn[data-rate="' + mode + '"]') : null;
+    if (fb) { try { fb.focus({ preventScroll: true }); } catch (e) { fb.focus(); } }
   }
-  function renderConcChips(levels) {
-    var box = $("concChips"), wrap = $("concWrap"), div = $("chipsDiv");
-    if (!box) return;
-    var on = levels.length >= 2;
-    if (wrap) wrap.classList.toggle("hide", !on);
-    if (div) div.classList.toggle("hide", !on);
-    var sig = on ? levels.join(",") : "";
-    if (state._concSig !== sig) {          // 档位集合没变就复用节点：运行中每 200ms 重建会让按钮的 click 落空
-      box.innerHTML = "";
-      state._concSig = sig;
-      if (!on) return;
-      levels.forEach(function (c) {
-        var b = el("button", { type: "button", "class": "cs-btn", "data-conc": String(c), text: "c" + c });
-        b.addEventListener("click", function () { state.conc = c; renderRun(state.viewing || state.run); });
-        box.appendChild(b);
+  function buildDecodeRateToggle() {
+    var wrap = el("div", { "class": "result-rate-toggle", role: "group", "aria-label": t("Decode 主值优先项") });
+    [["single", t("单路优先"), t("大号数字显示单路均值 tok/s，总吞吐以小字显示在下方")],
+      ["agg", t("总吞吐优先"), t("大号数字显示 Σ 总吞吐，单路均值以小字显示在下方")]].forEach(function (p) {
+      var on = decodeRatePrimary() === p[0];
+      var btn = el("button", { type: "button", "class": "result-rate-btn" + (on ? " on" : ""),
+        "data-rate": p[0], "aria-pressed": on ? "true" : "false", text: p[1], title: p[2] });
+      btn.addEventListener("click", function () { setDecodeRate(p[0]); });
+      wrap.appendChild(btn);
+    });
+    return wrap;
+  }
+  function buildDecodePanel(run) {
+    var panel = el("div", { "class": "result-panel" });
+    var dec = groupsOf(run, "decode");
+    var multi = dec.some(function (g) { return gConc(g) > 1; });
+    var head = el("div", { "class": "result-panel-head" });
+    head.appendChild(el("h2", { "class": "result-panel-title", text: t("Decode 吞吐矩阵") }));
+    head.appendChild(el("div", { "class": "result-panel-sub", text: decodeMainHint(multi) }));
+    // 紧凑图例紧贴 Decode 头部；颜色全部由 CSS 的 --ro-heat-N 决定，JS 不再逐项写样式
+    var legend = el("div", { "class": "result-heat-legend result-heat-legend-inline" });
+    legend.setAttribute("aria-label", t("总吞吐颜色图例：低到高"));
+    legend.appendChild(el("span", { text: t("低") }));
+    var sw = el("span", { "class": "result-heat-swatches", "aria-hidden": "true" });
+    for (var li = 0; li < 5; li++) sw.appendChild(el("i"));
+    legend.appendChild(sw);
+    legend.appendChild(el("span", { text: t("高") }));
+    head.appendChild(legend);
+    var cats = decodeCats(run);
+    head.appendChild(el("span", { "class": "result-badge", text: t("{n} 个类别", { n: cats.length }) }));
+    // 只有存在 c>1 的列才有主值口径可切换；c1-only 与 mixed 里的 c1 单元保持单值
+    if (multi) head.appendChild(buildDecodeRateToggle());
+    panel.appendChild(head);
+
+    var bestAgg = null, bestKey = null;
+    function cellKey(g) { return [g.category == null ? "" : g.category, gCtx(g), gConc(g)].join("|"); }
+    dec.forEach(function (g) {
+      var v = groupStat(g, g.mode).aggTps;
+      if (numOk(v) && (!numOk(bestAgg) || v > bestAgg)) { bestAgg = v; bestKey = cellKey(g); }
+    });
+
+    cats.forEach(function (cat) {
+      var block = el("div", { "class": "result-matrix-block" });
+      var sample = cat.groups[0] || { category: cat.id, mode: "decode" };
+      block.appendChild(el("h3", { "class": "result-matrix-title", text: itemLabel(sample) }));
+
+      var ctxs = [], concs = [], map = {};
+      cat.groups.forEach(function (g) {
+        if (ctxs.indexOf(gCtx(g)) < 0) ctxs.push(gCtx(g));
+        if (concs.indexOf(gConc(g)) < 0) concs.push(gConc(g));
+        map[cellKey(g)] = g;
       });
-    }
-    if (!on) return;
-    Array.prototype.forEach.call(box.children, function (b) {
-      b.setAttribute("aria-pressed", Number(b.getAttribute("data-conc")) === state.conc ? "true" : "false");
+      ctxs.sort(function (a, b) { return a - b; });
+      concs.sort(function (a, b) { return a - b; });
+
+      var scroll = el("div", { "class": "result-matrix-scroll", tabindex: "0",
+        "data-matrix": "decode:" + cat.id,
+        "aria-label": t("{cat} · 上下文 × 并发矩阵", { cat: itemLabel(sample) }) });
+      var table = el("table", { "class": "result-matrix" });
+      table.appendChild(el("caption", { "class": "sr-only",
+        text: t("{cat} · 上下文 × 并发矩阵", { cat: itemLabel(sample) }) }));
+      var hr = el("tr");
+      hr.appendChild(el("th", { scope: "col", text: t("上下文") }));
+      concs.forEach(function (c) { hr.appendChild(el("th", { scope: "col", text: "c" + c })); });
+      var thead = el("thead"); thead.appendChild(hr); table.appendChild(thead);
+      var tb = el("tbody");
+      ctxs.forEach(function (ctx) {
+        var tr = el("tr");
+        tr.appendChild(el("th", { scope: "row", text: fmtCtx(ctx) }));
+        concs.forEach(function (c) {
+          var g = map[[cat.id, ctx, c].join("|")];
+          var td = el("td", { "class": "nd" });
+          var cell;
+          if (!g) {
+            cell = el("div", { "class": "result-cell result-cell-empty", text: "—" });
+            td.title = t("未测：{cat} · {ctx} · c{c}", { cat: itemLabel(sample), ctx: fmtCtx(ctx), c: c });
+            td.appendChild(cell);
+            tr.appendChild(td);
+            return;
+          }
+          var gs = groupStat(g, g.mode);
+          // c1 只有一个速度：tooltip 只给一个速率；c>1 在 detail 里保留「单路」「总吞吐」两个不同标签
+          var isC1 = c === 1;
+          var detail = groupDetail(g, gs, isC1 ? "c1" : undefined);
+          td.title = detail; td.setAttribute("aria-label", detail);
+          cell = el("div", { "class": "result-cell" });
+          var main = el("div", { "class": "result-cell-main" });
+          var singleOk = numOk(gs.speedMean), aggOk = numOk(gs.aggTps);
+          var hasRate = singleOk || aggOk;
+          var failed = Math.max(0, gs.completed - gs.success);
+          if (g.status === "skipped") {
+            cell.classList.add("result-cell-empty");
+            main.textContent = t("超限跳过");
+          } else if (g.status === "pending") {
+            cell.classList.add("result-cell-empty");
+            main.textContent = t("待测");
+          } else if (g.status === "stopped" && !gs.success) {
+            cell.classList.add("result-cell-empty");
+            main.textContent = t("已停止");
+          } else if (g.status === "running" && !hasRate) {
+            cell.classList.add("result-cell-empty");
+            main.textContent = t("进行中");
+            cell.appendChild(main);
+            cell.appendChild(el("div", { "class": "result-cell-sub",
+              text: t("{done}/{planned}", { done: gs.success, planned: gs.planned != null ? gs.planned : gs.total }) }));
+            td.appendChild(cell); tr.appendChild(td);
+            return;
+          } else if (!gs.success) {
+            // 引擎在“全部请求失败”时仍可能把组标成 completed，这里按实际结果说失败
+            cell.classList.add("result-cell-empty");
+            main.textContent = failed > 0 || g.status === "failed" ? t("失败") : "—";
+            if (failed > 0) {
+              cell.appendChild(main);
+              cell.appendChild(el("div", { "class": "result-cell-sub", text: t("失败 {n}", { n: failed }) }));
+              td.appendChild(cell); tr.appendChild(td);
+              return;
+            }
+          } else {
+            // 有成功请求：主值 = 当前口径（c1 固定单值）；热力与描边只按总吞吐，不随口径改变
+            if (isC1) {
+              var c1r = c1RateOf(gs);
+              main.textContent = c1r ? (c1r.kind === "single" ? fmt(c1r.v, 1) : fmtInt(c1r.v)) : "—";
+            } else if (decodeRatePrimary() === "agg") {
+              main.textContent = aggOk ? "Σ " + fmtInt(gs.aggTps) : "Σ —";
+            } else {
+              main.textContent = singleOk ? fmt(gs.speedMean, 1) : "—";
+            }
+            if (aggOk) {
+              cell.style.setProperty("--result-heat", heatVar(bestAgg > 0 ? gs.aggTps / bestAgg : 1));
+              if (bestKey === cellKey(g)) cell.classList.add("result-cell-peak");
+            } else {
+              cell.style.setProperty("--result-heat", "var(--ro-heat-1)");
+            }
+          }
+          cell.appendChild(main);
+          if (gs.success > 0) {
+            // c>1 另一种口径始终留着（缺失写 —），Σ 始终跟着总吞吐；c1 不再重复 Σ
+            if (!isC1) {
+              if (decodeRatePrimary() === "agg") {
+                cell.appendChild(el("div", { "class": "result-cell-sub",
+                  text: t("单路 {v}", { v: singleOk ? fmt(gs.speedMean, 1) : "—" }) }));
+              } else {
+                cell.appendChild(el("div", { "class": "result-cell-sub", text: "Σ " + (aggOk ? fmtInt(gs.aggTps) : "—") }));
+              }
+            }
+            if (failed > 0) cell.appendChild(el("div", { "class": "result-cell-sub", text: t("失败 {n}", { n: failed }) }));
+            if (!hasRate) cell.appendChild(el("div", { "class": "result-cell-sub", text: rateMissingText(gs) }));
+          }
+          td.appendChild(cell);
+          tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+      });
+      table.appendChild(tb);
+      scroll.appendChild(table);
+      block.appendChild(scroll);
+      panel.appendChild(block);
     });
+
+    var foot = el("div", { "class": "result-panel-foot" });
+    foot.appendChild(el("div", { "class": "result-panel-sub",
+      text: t("颜色按全部 Decode 组的总吞吐归一；描边 = 全局最佳总吞吐。悬停单元格看 TTFT 与成功数。") }));
+    panel.appendChild(foot);
+    return panel;
   }
-  // 折线图：X = 上下文档位，每行一条线；Prefill 与 Decode 吞吐量级不同，只在 TTFT 下同行
-  function renderChart(run, rows, ctxs, metric) {
-    var wrap = $("chartWrap"); wrap.innerHTML = "";
-    var series = rows.filter(function (row) {
-      if (metric === "ttft") return true;
-      return row.mode === "decode" || !rows.some(function (r) { return r.mode === "decode"; });
-    });
-    if (!ctxs.length || !series.length) {
-      wrap.appendChild(el("div", { "class": "chart-empty", text: t("当前视图没有可绘制的数据。") }));
-      return;
-    }
-    var H = 306, padL = 68, padR = 22, padT = 30, padB = 40;
-    var W = Math.max(520, Math.round((wrap.clientWidth || 900) - 8));
-    var vals = [];
-    series.forEach(function (row) {
-      ctxs.forEach(function (c) { var g = row.cells[c]; if (g) { var v = metricVal(g, metric); if (v != null && isFinite(v)) vals.push(v); } });
-    });
-    if (!vals.length) { wrap.appendChild(el("div", { "class": "chart-empty", text: t("当前视图还没有可统计的成功请求。") })); return; }
-    var rawMax = Math.max.apply(null, vals);
-    var step = Math.pow(10, Math.floor(Math.log(rawMax || 1) / Math.LN10));
-    var top = Math.ceil((rawMax * 1.08) / step) * step || step;
-    var ticks = 5, ticksVal = [];
-    for (var tk = 0; tk <= ticks; tk++) ticksVal.push(top * tk / ticks);
-    var x = function (i) { return ctxs.length === 1 ? (padL + (W - padL - padR) / 2) : padL + (W - padL - padR) * i / (ctxs.length - 1); };
-    var y = function (v) { return padT + (H - padT - padB) * (1 - v / top); };
-    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-    svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", t("{m} 随上下文长度变化", { m: t(METRIC_LABEL[metric]) }));
-    function put(tag, attrs, text) {
-      var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
-      for (var k in attrs) n.setAttribute(k, attrs[k]);
-      if (text != null) n.textContent = text;
-      svg.appendChild(n);
-      return n;
-    }
-    ticksVal.forEach(function (v) {
-      put("line", { "class": "grid-line", x1: padL, x2: W - padR, y1: y(v), y2: y(v) });
-      put("text", { "class": "axis-txt", x: padL - 8, y: y(v) + 3.5, "text-anchor": "end" }, Math.round(v).toLocaleString("en-US"));
-    });
-    ctxs.forEach(function (c, i) {
-      put("text", { "class": "axis-txt", x: x(i), y: H - padB + 18, "text-anchor": "middle" }, fmtCtx(c));
-    });
-    put("text", { "class": "axis-name", x: 8, y: 13 }, METRIC_LABEL[metric]);
-    var dots = [];
-    series.forEach(function (row) {
-      var pts = [];
-      ctxs.forEach(function (c, i) {
-        var g = row.cells[c];
-        if (!g) return;
-        var v = metricVal(g, metric);
-        if (v == null || !isFinite(v)) return;
-        pts.push({ px: x(i), py: y(v), i: i });
-      });
-      if (!pts.length) return;
-      put("polyline", { "class": "ser-line", stroke: row.color, "stroke-dasharray": row.mode === "prefill" ? "5 4" : "", points: pts.map(function (q) { return q.px.toFixed(1) + "," + q.py.toFixed(1); }).join(" ") });
-      pts.forEach(function (q) {
-        dots.push({ i: q.i, n: put("circle", { "class": "ser-dot", cx: q.px, cy: q.py, r: 3.6, fill: row.color }) });
-      });
-    });
-    // 悬停：竖直参考线 + 该列全部项目的数值（SVG 用 viewBox，需按渲染尺寸换算坐标）
-    var guide = put("line", { "class": "chart-guide", x1: padL, x2: padL, y1: padT - 8, y2: H - padB + 4, visibility: "hidden" });
-    var tip = el("div", { "class": "chart-tip", "aria-hidden": "true" });
-    var plotL = padL - 16, plotR = W - padR + 16, lastIdx = -1;
-    function tipRows(i) {
-      var lines = series.map(function (row) {
-        var g = row.cells[ctxs[i]], st = g && g.status, v = g && st !== "skipped" ? metricVal(g, metric) : null;
-        return { label: row.label, color: row.color, v: v,
-          txt: st === "skipped" ? t("超限跳过") : !g ? t("未测") : (v == null || !isFinite(v) ? t("无成功请求") : fmtMetric(metric, v)) };
-      });
-      lines.sort(function (a, b) { return (b.v == null ? -1 : b.v) - (a.v == null ? -1 : a.v); });
-      return lines;
-    }
-    function hideTip() {
-      lastIdx = -1;
-      tip.classList.remove("show");
-      guide.setAttribute("visibility", "hidden");
-      dots.forEach(function (d) { d.n.setAttribute("r", "3.6"); });
-    }
-    function showTip(i) {
-      if (i === lastIdx) return;
-      lastIdx = i;
-      var cx = x(i);
-      guide.setAttribute("x1", cx); guide.setAttribute("x2", cx); guide.setAttribute("visibility", "visible");
-      dots.forEach(function (d) { d.n.setAttribute("r", String(d.i === i ? 5.6 : 3.6)); });
-      var head = t("{ctx} · {m}{c}（{dir}）", { ctx: fmtCtx(ctxs[i]), m: t(METRIC_LABEL[metric]),
-        c: state.multiConc ? " · c" + state.conc : "", dir: metric === "ttft" ? t("越低越好") : t("越高越好") });
-      var kids = [el("div", { "class": "ct-h", text: head })];
-      tipRows(i).forEach(function (l) {
-        kids.push(el("div", { "class": "ct-r" }, [
-          el("i", { style: "background:" + l.color }), el("span", { "class": "ct-n", text: l.label }),
-          el("span", { "class": "ct-v" + (l.v == null ? " na" : ""), text: l.txt })
-        ]));
-      });
-      tip.innerHTML = ""; tip.appendChild(el("div", null, kids));
-      var sr = svg.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
-      var px = sr.left - wr.left + cx * (sr.width / W);
-      var pw = tip.offsetWidth || 170, left = px + 14;
-      if (left + pw > wr.width - 6) left = Math.max(6, px - 14 - pw);
-      tip.style.left = left + "px";
-      tip.style.top = Math.max(4, sr.top - wr.top + (padT - 6) * (sr.height / H)) + "px";
-      tip.classList.add("show");
-    }
-    svg.addEventListener("mousemove", function (ev) {
-      var sr = svg.getBoundingClientRect(), vx = (ev.clientX - sr.left) * (W / (sr.width || W));
-      if (vx < plotL || vx > plotR) { hideTip(); return; }
-      var n = ctxs.length;
-      var i = n === 1 ? 0 : Math.round((vx - padL) / ((W - padL - padR) / (n - 1)));
-      i = Math.max(0, Math.min(n - 1, i));
-      showTip(i);
-    });
-    svg.addEventListener("mouseleave", hideTip);
-    put("rect", { "class": "chart-hit", x: padL - 10, y: padT - 10, width: Math.max(1, W - padL - padR + 20), height: H - padT - padB + 26 });
-    wrap.appendChild(svg);
-    wrap.appendChild(tip);
-    var legend = el("div", { "class": "chart-legend" });
-    series.forEach(function (row) {
-      legend.appendChild(el("span", {}, [el("i", { style: "background:" + row.color }), el("span", { text: row.label })]));
-    });
-    legend.appendChild(el("span", { "class": "chart-hint", text: t("悬停图表看该列全部数值") }));
-    wrap.appendChild(legend);
-  }
+
   function invalidateView() { state._viewFp = ""; }
-  function renderSummaryTable(run) {
-    var wrap = $("summaryWrap"), note = $("summaryNote");
-    // 运行中每 200ms 就会重绘一次；图表与热力表没有交互控件，数据没变时整块跳过，
-    // 省下的主线程就是按钮点击的响应（重绘期间点 chip 会明显发顿）。
-    var groups = run.groups || [];
-    var recs = run.records || [];
-    var done = 0, ended = 0;
-    groups.forEach(function (g) { if (g.status !== "pending" && g.status !== "running") done++; });
+  function renderOverview(run) {
+    var ov = $("resultsOverview");
+    if (!ov || !run) return;
+    var groups = run.groups || [], recs = run.records || [];
+    var groupStatuses = groups.map(function (g) { return g.status; }).join(","), ended = 0;
     for (var ri = 0; ri < recs.length; ri++) {
       var st = recs[ri].status;
       if (st !== "running" && st !== "pending") ended++;
     }
-    var fp = [run.id || "", state.conc, state.metric || "ttft", (run.config && run.config.concurrencyLevels || []).join("/"),
-      groups.length, done, recs.length, ended, run.status, state.lang].join("|");
+    var fp = [run.id || "", (run.config && run.config.concurrencyLevels || []).join("/"),
+      groupStatuses, recs.length, ended, run.status, state.lang, decodeRatePrimary()].join("|");
     if (fp === state._viewFp) return;
     state._viewFp = fp;
-    wrap.innerHTML = ""; note.textContent = "";
-    if (!groups.length) {
-      $("chartWrap").innerHTML = "";
-      wrap.appendChild(el("div", { "class": "wf-empty", text: t("暂无分组数据。") }));
-      return;
-    }
-    var levels = levelsOf(run), ctxs = ctxsOf(run), metric = state.metric || "ttft";
-    if (!levels.length) levels = [1];
-    if (levels.indexOf(state.conc) < 0) state.conc = levels[0];
-    renderConcChips(levels);
-    var rows = viewRows(run, state.conc);
-    var hasDec = rows.some(function (r) { return r.mode === "decode"; });
-    var hasPre = rows.some(function (r) { return r.mode === "prefill"; });
-    renderChart(run, rows, ctxs, metric);
 
-    var maxes = {};   // 吞吐类：Prefill 与 Decode 量级差几十倍，各自归一着色
-    rows.forEach(function (row) {
-      var bucket = metric === "ttft" ? "all" : row.mode;
-      var cell = maxes[bucket] || (maxes[bucket] = 0);
-      ctxs.forEach(function (c) {
-        var g = row.cells[c]; if (!g) return;
-        var v = metricVal(g, metric);
-        if (v != null && isFinite(v) && v > cell) { cell = v; maxes[bucket] = v; }
-      });
-    });
-
-    var scroll = el("div", { "class": "tbl-scroll" });
-    var table = el("table", { "class": "hm" });
-    var nCols = ctxs.length + 1;
-    table.style.minWidth = (nCols * 118) + "px";
-    var cols = el("colgroup");
-    for (var ci = 0; ci < nCols; ci++) cols.appendChild(el("col", { style: "width:" + (100 / nCols).toFixed(4) + "%" }));
-    table.appendChild(cols);
-    var hr = el("tr");
-    hr.appendChild(el("th", { "class": "hm-x", text: t("任务") }));
-    ctxs.forEach(function (c) { hr.appendChild(el("th", { text: fmtCtx(c) })); });
-    var thead = el("thead"); thead.appendChild(hr); table.appendChild(thead);
-    var tb = el("tbody");
-    rows.forEach(function (row) {
-      var tr = el("tr", { "class": "hm-" + row.mode });
-      tr.appendChild(el("th", { "class": "hm-x" }, [
-        el("span", { "class": "hm-dot", style: "background:" + row.color }), el("span", { text: row.label })
-      ]));
-      ctxs.forEach(function (c) {
-        var g = row.cells[c];
-        var td = el("td", { "class": "hm-cell" });
-        if (!g) td.appendChild(el("span", { "class": "hm-none", text: "—" }));
-        else if (g.status === "skipped") {
-          td.appendChild(el("span", { "class": "hm-skip", text: t("超限跳过") }));
-          td.title = loc(g.skipReason || g.overReason) || t("超出模型上下文上限");
-        } else {
-          var v = metricVal(g, metric);
-          td.textContent = fmtMetric(metric, v);
-          var gs = groupStat(g, g.mode);
-          td.title = t("{row} · {ctx} · c{c} · TTFT {ttft} · 单路 {single} · 总吞吐 {agg} · n={n}{fail}", {
-            row: t(row.label), ctx: fmtCtx(c), c: g.concurrency || 1, ttft: fmtMetric("ttft", gs.ttftMean),
-            single: fmtMetric("single", gs.speedMean), agg: fmtMetric("agg", gs.aggTps), n: gs.success,
-            fail: (g.completed || 0) - (g.success || 0) > 0 ? t(" · 失败 {n}", { n: (g.completed || 0) - (g.success || 0) }) : ""
-          });
-          var bucket = metric === "ttft" ? "all" : row.mode;
-          var mx = maxes[bucket] || 0;
-          if (v != null && isFinite(v) && mx > 0) td.style.background = heatColor(v / mx);
+    // 运行中每条记录结束都会重建总览；同一轮内按 data-matrix 快照并恢复横向滚动与焦点，
+    // 避免用户正在查看的矩阵被重置（未聚焦时不主动 focus，不抢焦点）。
+    var runKey = String(run.id || "") + "|" + state.lang;
+    var sameRun = ov.getAttribute("data-run-key") === runKey;
+    var scrollLefts = {}, focusedKey = null, focusedRate = null;
+    if (sameRun) {
+      var oldScrolls = ov.querySelectorAll(".result-matrix-scroll[data-matrix]");
+      for (var si = 0; si < oldScrolls.length; si++) {
+        scrollLefts[oldScrolls[si].getAttribute("data-matrix")] = oldScrolls[si].scrollLeft;
+      }
+      var ae = document.activeElement;
+      if (ae && ae.classList) {
+        if (ae.classList.contains("result-matrix-scroll") && ae.getAttribute("data-matrix")) {
+          focusedKey = ae.getAttribute("data-matrix");
+        } else if (ae.classList.contains("result-rate-btn") && ae.getAttribute("data-rate")) {
+          focusedRate = ae.getAttribute("data-rate");
         }
-        tr.appendChild(td);
-      });
-      tb.appendChild(tr);
-    });
-    table.appendChild(tb);
-    scroll.appendChild(table);
-    wrap.appendChild(scroll);
+      }
+    }
 
-    var modes = [hasPre ? MODE_LABEL.prefill : null, hasDec ? MODE_LABEL.decode : null].filter(Boolean);
-    var notes = [t("当前视图：并发档 <b>c{c}</b>，指标 <b>{m}</b>，项目 = {modes}", { c: state.conc, m: t(METRIC_LABEL[metric]),
-      modes: modes.join(" + ") })];
-    notes.push(t("热力底色按同类可比范围归一（TTFT 全表归一；吞吐按 Prefill / Decode 分别归一）"));
-    if (metric !== "ttft" && hasDec && hasPre) notes.push(t("吞吐图只画 Decode（Prefill 吞吐高一个量级，同轴会把 Decode 压平）"));
-    notes.push(t("Decode 每档每组一轮，样本数 = 并发数（Prefill 每档仅 1 条，固定 c1）；单路与总吞吐同分母（忙碌时间 = Σ活跃窗口 ÷ 并发数），故 c1 时两者相等；悬停单元格看 TTFT / 单路 / 总吞吐 / 成功数"));
-    note.innerHTML = t("注：") + notes.join(t("；")) + t("。");
+    ov.innerHTML = "";
+    ov.appendChild(buildKpis(run));
+    var pre = groupsOf(run, "prefill"), dec = groupsOf(run, "decode");
+    var grid = el("div", { "class": "result-grid" });
+    var panels = [];
+    if (pre.length) panels.push(buildPrefillPanel(run));
+    if (dec.length) panels.push(buildDecodePanel(run));
+    if (!panels.length) {
+      var p = el("div", { "class": "result-panel" });
+      p.appendChild(el("div", { "class": "result-empty", text: t("暂无分组数据。") }));
+      panels.push(p);
+    }
+    if (panels.length === 1) grid.classList.add("result-grid-single");
+    panels.forEach(function (p) { grid.appendChild(p); });
+    ov.appendChild(grid);
+    ov.setAttribute("data-run-key", runKey);
+
+    if (sameRun) {
+      var newScrolls = ov.querySelectorAll(".result-matrix-scroll[data-matrix]");
+      for (var ni = 0; ni < newScrolls.length; ni++) {
+        var key = newScrolls[ni].getAttribute("data-matrix");
+        if (focusedKey === key) newScrolls[ni].focus({ preventScroll: true });
+        if (Object.prototype.hasOwnProperty.call(scrollLefts, key) && scrollLefts[key] > 0) {
+          newScrolls[ni].scrollLeft = scrollLefts[key];
+        }
+      }
+      if (focusedRate) {
+        var rateBtn = ov.querySelector('.result-rate-btn[data-rate="' + focusedRate + '"]');
+        if (rateBtn) rateBtn.focus({ preventScroll: true });
+      }
+    }
   }
 
   // ---------- records ----------
@@ -4106,13 +4495,14 @@
     del.textContent = sel ? t("删除所选（{n}）", { n: sel }) : t("删除所选");
   }
   function saveUiState() {
-    try { localStorage.setItem(LS_UI, JSON.stringify({ histExpanded: !!state.histExpanded })); }
+    try { localStorage.setItem(LS_UI, JSON.stringify({ histExpanded: !!state.histExpanded, decodePrimary: decodeRatePrimary() })); }
     catch (e) { /* 存储不可用时仅保留本次会话状态 */ }
   }
   function loadUiState() {
     var ui = null;
     try { ui = JSON.parse(localStorage.getItem(LS_UI) || "null"); } catch (e) { ui = null; }
     if (ui && typeof ui.histExpanded === "boolean") state.histExpanded = ui.histExpanded;
+    if (ui && (ui.decodePrimary === "single" || ui.decodePrimary === "agg")) state.decodePrimary = ui.decodePrimary;
   }
   function histModeText(cfg) {
     var ms = cfg && cfg.modes;
@@ -4315,20 +4705,6 @@
 
     $("maxContext").addEventListener("input", function () { updatePlanNote(null, null); });
     $("forceOverLimit").addEventListener("change", function () { updatePlanNote(null, null); });
-    document.querySelectorAll("#metricChips .rt-chip").forEach(function (b) {
-      b.addEventListener("click", function () {
-        state.metric = b.getAttribute("data-metric");
-        document.querySelectorAll("#metricChips .rt-chip").forEach(function (x) {
-          x.setAttribute("aria-pressed", x === b ? "true" : "false");
-        });
-        renderRun(state.viewing || state.run);
-      });
-    });
-    window.addEventListener("resize", function () {
-      if (!state.run && !state.viewing) return;
-      clearTimeout(state._rsz);
-      state._rsz = setTimeout(function () { invalidateView(); renderRun(state.viewing || state.run); }, 180);
-    });
     $("btnStop").addEventListener("click", onStop);
     $("btnConnect").addEventListener("click", onConnect);
     $("btnProbe").addEventListener("click", onProbe);
