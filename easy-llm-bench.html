@@ -18,6 +18,7 @@
     --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
     --r:6px; --r-sm:4px;
+    --panel-w:320px;     /* 左栏宽度：顶栏第一格与 main 首列共用，保证品牌压在配置列上、连接栏压住结果列 */
     --hist-row-h:58px;   /* 历史列表展开时按 5 条记录限高 */
     --shadow:0 1px 2px rgba(28,45,69,.06), 0 1px 1px rgba(28,45,69,.04);
   }
@@ -35,25 +36,27 @@
   .num{font-family:var(--mono); font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1}
 
   /* ============ header ============ */
+  /* 顶栏 = 品牌（左栏宽） + 连接栏（右栏）：服务配置与品牌同行，不再单独占一整行 */
   header.topbar{
-    display:flex; align-items:center; gap:18px;
-    padding:14px 22px; background:var(--surface);
+    display:grid; grid-template-columns:var(--panel-w) minmax(0,1fr);
+    align-items:stretch; gap:0;
+    background:var(--surface);
     border-bottom:1px solid var(--line);
     position:sticky; top:0; z-index:20;
   }
-  .brand{display:flex; align-items:center; gap:11px; margin-right:auto}
+  .brand{display:flex; align-items:center; gap:11px; padding:10px 10px 10px 22px; min-width:0}
   .brand svg{display:block; flex:0 0 auto}
+  .brand-text{min-width:0; display:flex; flex-direction:column}
   .brand-name{font-size:15px; font-weight:600; letter-spacing:-.01em; line-height:1.1}
-  .brand-sub{font-size:11px; color:var(--ink-3); letter-spacing:.02em}
+  .brand-sub{font-size:11px; color:var(--ink-3); letter-spacing:.02em; line-height:1.25; overflow-wrap:anywhere}
   .status-dot{width:8px; height:8px; border-radius:50%; background:var(--ink-3); flex:0 0 auto}
   #statusPill[data-tone="waiting"] .status-dot{background:var(--blue)}
   #statusPill[data-tone="running"] .status-dot{background:var(--teal); animation:pulse 1.6s ease-in-out infinite}
   #statusPill[data-tone="error"] .status-dot{background:var(--orange)}
   #statusPill[data-tone="done"] .status-dot{background:var(--teal)}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-  .topbar-actions{display:flex; align-items:center; gap:8px}
-  .lang-switch{display:inline-flex; border:1px solid var(--line); border-radius:var(--r); background:var(--surface); overflow:hidden; margin-right:2px}
-  .lang-btn{appearance:none; border:0; background:transparent; color:var(--ink-2); font:600 11.5px var(--sans); padding:6px 10px; cursor:pointer}
+  .lang-switch{display:inline-flex; flex:0 0 auto; border:1px solid var(--line); border-radius:var(--r); background:var(--surface); overflow:hidden; margin-left:auto}
+  .lang-btn{appearance:none; border:0; background:transparent; color:var(--ink-2); font:600 11.5px var(--sans); padding:6px 10px; cursor:pointer; white-space:nowrap}
   .lang-btn + .lang-btn{border-left:1px solid var(--line)}
   .lang-btn:hover{color:var(--ink)}
   .lang-btn[aria-pressed="true"]{background:var(--blue-soft); color:var(--blue)}
@@ -78,18 +81,19 @@
   .btn-accent:disabled{opacity:.4}
 
   /* ============ connect bar ============ */
+  /* 位于顶栏第二格：与左侧品牌同一行，底边线由顶栏负责，左边线与结果列的分隔线对齐 */
   .connectbar{
     display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap;
     padding:12px 22px; background:var(--surface-2);
-    border-bottom:1px solid var(--line);
+    border-left:1px solid var(--line); min-width:0;
   }
   .main-col{min-width:0; border-left:1px solid var(--line)}
   .field{display:flex; flex-direction:column; gap:4px}
   .field > label{font-size:11px; color:var(--ink-2); font-weight:500; letter-spacing:.01em}
-  .connectbar .f-endpoint{flex:1 1 320px; min-width:220px}
-  .connectbar .f-key{flex:0 1 200px}
+  .connectbar .f-endpoint{flex:1 1 170px; min-width:170px}
+  .connectbar .f-key{flex:0 1 130px; min-width:130px}
   /* 模型下拉：不用原生 datalist —— 输入框已有值时 Chrome 会按当前值过滤导致展不开 */
-  .connectbar .f-model{flex:0 1 280px; position:relative}
+  .connectbar .f-model{flex:0 1 190px; min-width:170px; position:relative}
   .model-field{position:relative; display:flex; align-items:stretch}
   .model-field input{padding-right:28px}
   .model-toggle{
@@ -124,7 +128,7 @@
   .usage-chip b{color:var(--ink); font-weight:600}
 
   /* ============ layout ============ */
-  main{display:grid; grid-template-columns:320px 1fr; gap:0; align-items:stretch}
+  main{display:grid; grid-template-columns:var(--panel-w) minmax(0,1fr); gap:0; align-items:stretch}
   aside.panel{
     background:var(--surface);
     padding:0 0 24px; align-self:start;
@@ -142,7 +146,7 @@
   /* 说明文案统一用原生 title 悬停提示：有输入框挂在控件上，没有的挂在标题上 */
   .sec-title[title],.field > label[title],.flabel[title]{text-decoration:underline dotted var(--line-3);text-underline-offset:3px;cursor:help}
   input[title],textarea[title],select[title]{cursor:help}
-  .connectbar .f-ctx{flex:0 1 132px}
+  .connectbar .f-ctx{flex:0 1 88px; min-width:88px}
   .connectbar .f-ctx input{width:100%}
   .connectbar .f-force{font-size:11.5px;color:var(--ink-2);display:flex;align-items:center;gap:6px;cursor:pointer;padding-bottom:8px;white-space:nowrap}
   .connectbar .f-force input{width:15px;height:15px;accent-color:var(--ink);flex:none}
@@ -496,14 +500,13 @@
   .hide{display:none !important}
 
   @media (max-width:920px){
-    main{grid-template-columns:1fr}
+    header.topbar{grid-template-columns:minmax(0,1fr)}
+    main{grid-template-columns:minmax(0,1fr)}
     aside.panel{position:static; height:auto; overflow:visible; max-height:none; border-bottom:1px solid var(--line)}
     .main-col{border-left:none}
+    .connectbar{border-left:none}
     .connectbar .f-endpoint{flex-basis:100%}
     .connectbar .f-model{flex-basis:100%}
-  }
-  @media (max-width:560px){
-    header.topbar{flex-wrap:wrap}
   }
   @media (prefers-reduced-motion:reduce){
     *{animation:none !important; transition:none !important}
@@ -522,17 +525,47 @@
       <line x1="6" y1="18" x2="20" y2="18" stroke="#0E8577" stroke-width="2.4" stroke-linecap="round"/>
       <line x1="6" y1="23" x2="12" y2="23" stroke="#D9662B" stroke-width="2.4" stroke-linecap="round"/>
     </svg>
-    <div>
+    <div class="brand-text">
       <h1 class="brand-name">LLM 测量台</h1>
       <div class="brand-sub" id="engineVersion">Prefill · Decode 基准</div>
     </div>
-  </div>
-  <div class="topbar-actions">
     <div class="lang-switch" id="langSwitch" role="group" aria-label="界面语言">
       <button type="button" class="lang-btn" data-lang="zh" aria-pressed="true">中文</button><button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
     </div>
-    <button class="btn btn-sm" id="btnExportJson" disabled>导出 JSON</button>
-    <button class="btn btn-sm" id="btnExportCsv" disabled>导出 CSV</button>
+  </div>
+
+  <div class="connectbar">
+    <div class="field f-endpoint">
+      <label for="endpoint">服务地址 Endpoint</label>
+      <input type="text" id="endpoint" class="mono" value="http://localhost:8000/v1" autocomplete="off" spellcheck="false"
+             title="OpenAI 兼容服务的基础地址，通常以 /v1 结尾；请求由浏览器直连，需要服务端允许跨域（CORS）。API Key 只保存在内存里，不写入历史记录。" />
+    </div>
+    <div class="field f-key">
+      <label for="apiKey">API Key（仅内存）</label>
+      <input type="password" id="apiKey" placeholder="可选" autocomplete="off"
+             title="可选。仅在运行期间保存在内存中，不写入 localStorage 与历史记录。" />
+    </div>
+    <div class="field f-ctx">
+      <label for="maxContext">上下文上限</label>
+      <input type="text" id="maxContext" class="mono" value="" placeholder="如 400K" autocomplete="off" spellcheck="false"
+             title="模型服务的上下文窗口（tokens），支持 400K / 1M，与上下文档位同单位；留空不限制。&#10;超预算判定：Decode 为 并发数 ×（该档上下文 + maxTokens），Prefill 固定为 1 ×（该档上下文 + maxTokens），超过上限即超预算。&#10;超出的组默认跳过，可勾选右侧「强制运行」照跑。" />
+    </div>
+    <label class="chk f-force" title="并发 ×（上下文 + maxTokens）超过上限的组默认跳过；勾选后照跑"><input type="checkbox" id="forceOverLimit" /> 强制运行</label>
+    <div class="field f-model">
+      <label for="model">模型</label>
+      <div class="model-field">
+        <input type="text" id="model" class="mono" value="" placeholder="可展开列表选择，或直接输入 ID" autocomplete="off" spellcheck="false"
+               title="模型 ID。点右侧箭头可展开 /models 返回的列表，也可直接手动输入。"
+               role="combobox" aria-expanded="false" aria-controls="modelMenu" aria-autocomplete="list" />
+        <button type="button" class="model-toggle" id="modelToggle" disabled aria-label="展开模型列表" title="展开模型列表（需先获取模型）">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+      <div class="model-menu hide" id="modelMenu" role="listbox" aria-label="可用模型列表"></div>
+    </div>
+    <button class="btn" id="btnConnect" title="请求 /models 获取可用模型列表">获取模型</button>
+    <button class="btn" id="btnProbe" title="发一条极短请求，探测服务端是否返回 usage token 统计">探测 usage</button>
+    <div class="usage-chip" id="usageChip" title="服务端是否返回 usage token 统计；没有 usage 时 token 相关指标显示“—”">usage：<b>未探测</b></div>
   </div>
 </header>
 
@@ -632,39 +665,6 @@
   </aside>
 
   <div class="main-col">
-  <div class="connectbar">
-    <div class="field f-endpoint">
-      <label for="endpoint">服务地址 Endpoint</label>
-      <input type="text" id="endpoint" class="mono" value="http://localhost:8000/v1" autocomplete="off" spellcheck="false"
-             title="OpenAI 兼容服务的基础地址，通常以 /v1 结尾；请求由浏览器直连，需要服务端允许跨域（CORS）。API Key 只保存在内存里，不写入历史与导出文件。" />
-    </div>
-    <div class="field f-key">
-      <label for="apiKey">API Key（仅内存）</label>
-      <input type="password" id="apiKey" placeholder="可选" autocomplete="off"
-             title="可选。仅在运行期间保存在内存中，不写入 localStorage、历史记录与导出文件。" />
-    </div>
-    <div class="field f-ctx">
-      <label for="maxContext">上下文上限</label>
-      <input type="text" id="maxContext" class="mono" value="" placeholder="如 400K" autocomplete="off" spellcheck="false"
-             title="模型服务的上下文窗口（tokens），支持 400K / 1M，与上下文档位同单位；留空不限制。&#10;超预算判定：Decode 为 并发数 ×（该档上下文 + maxTokens），Prefill 固定为 1 ×（该档上下文 + maxTokens），超过上限即超预算。&#10;超出的组默认跳过，可勾选右侧「强制运行」照跑。" />
-    </div>
-    <label class="chk f-force" title="并发 ×（上下文 + maxTokens）超过上限的组默认跳过；勾选后照跑"><input type="checkbox" id="forceOverLimit" /> 强制运行</label>
-    <div class="field f-model">
-      <label for="model">模型</label>
-      <div class="model-field">
-        <input type="text" id="model" class="mono" value="" placeholder="可展开列表选择，或直接输入 ID" autocomplete="off" spellcheck="false"
-               title="模型 ID。点右侧箭头可展开 /models 返回的列表，也可直接手动输入。"
-               role="combobox" aria-expanded="false" aria-controls="modelMenu" aria-autocomplete="list" />
-        <button type="button" class="model-toggle" id="modelToggle" disabled aria-label="展开模型列表" title="展开模型列表（需先获取模型）">
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </button>
-      </div>
-      <div class="model-menu hide" id="modelMenu" role="listbox" aria-label="可用模型列表"></div>
-    </div>
-    <button class="btn" id="btnConnect" title="请求 /models 获取可用模型列表">获取模型</button>
-    <button class="btn" id="btnProbe" title="发一条极短请求，探测服务端是否返回 usage token 统计">探测 usage</button>
-    <div class="usage-chip" id="usageChip" title="服务端是否返回 usage token 统计；没有 usage 时 token 相关指标显示“—”">usage：<b>未探测</b></div>
-  </div>
 
   <section class="results" aria-label="测量结果">
     <div class="banner warn" id="bannerWarn" role="alert">
@@ -2714,7 +2714,7 @@
     "Decode 请求的 max_tokens。决定生成窗口长度，越大样本越多但耗时越长。它也计入上下文预算（并发 ×（Decode 档位上下文 + 该值）≤ 上限）。": "max_tokens for Decode requests. Determines the generation window length: larger values give more samples but take longer. It also counts toward the context budget (concurrency × (Decode level context + this value) ≤ limit).",
     "LLM 测量台": "LLM Bench",
     "LLM 测量台 · Prefill / Decode 基准": "LLM Bench · Prefill / Decode Benchmark",
-    "OpenAI 兼容服务的基础地址，通常以 /v1 结尾；请求由浏览器直连，需要服务端允许跨域（CORS）。API Key 只保存在内存里，不写入历史与导出文件。": "Base URL of an OpenAI-compatible service, usually ending in /v1. Requests go directly from the browser, so the server must allow cross-origin access (CORS). The API Key is kept only in memory and never written to history or export files.",
+    "OpenAI 兼容服务的基础地址，通常以 /v1 结尾；请求由浏览器直连，需要服务端允许跨域（CORS）。API Key 只保存在内存里，不写入历史记录。": "Base URL of an OpenAI-compatible service, usually ending in /v1. Requests go directly from the browser, so the server must allow cross-origin access (CORS). The API Key is kept only in memory and never written to history.",
     "Prefill · Decode 基准": "Prefill · Decode benchmark",
     "Prefill · Decode 基准 · v": "Prefill · Decode Benchmark · v",
     "Prefill 请求的 max_tokens。保持很小（默认 16）：只关心首字延迟，输出越少越能突出 prefill 成本。它也计入上下文预算（Prefill 档位上下文 + 该值 ≤ 上限）。": "max_tokens for Prefill requests. Keep it very small (default 16): only time to first token matters, and less output better highlights the prefill cost. It also counts toward the context budget (Prefill level context + this value ≤ limit).",
@@ -2771,7 +2771,7 @@
     "可展开列表选择，或直接输入 ID": "Expand the list to choose, or type an ID directly",
     "可用模型列表": "Available models",
     "可选": "Optional",
-    "可选。仅在运行期间保存在内存中，不写入 localStorage、历史记录与导出文件。": "Optional. Kept in memory only during the run; not written to localStorage, history, or export files.",
+    "可选。仅在运行期间保存在内存中，不写入 localStorage 与历史记录。": "Optional. Kept in memory only during the run; not written to localStorage or history.",
     "吞吐图只画 Decode（Prefill 吞吐高一个量级，同轴会把 Decode 压平）": "Throughput charts plot Decode only (Prefill throughput is an order of magnitude higher and would flatten Decode on the same axis)",
     "基线": "Baseline",
     "基线为 {b}、当前为 {a}：只有两侧都测过的同类分组计算变化率。": "Baseline is {b}, current is {a}: change rate is computed only for matching groups measured on both sides.",
@@ -2782,8 +2782,6 @@
     "如 400K": "e.g. 400K",
     "实际档位：": "Actual level: ",
     "实际生效 Prompt 不同": "Effective prompts differ",
-    "导出 CSV": "Export CSV",
-    "导出 JSON": "Export JSON",
     "尚无测量数据。运行后按「上下文 × 并发」给出折线图与热力表。": "No measurement data yet. After a run you get a line chart and a heatmap over context x concurrency.",
     "尚未获取模型列表，点击「获取模型」加载，或直接手动输入模型 ID。": "The model list has not been fetched. Click Get models to load it, or type a model ID manually.",
     "就绪": "Ready",
@@ -2818,7 +2816,7 @@
     "当前视图还没有可统计的成功请求。": "No successful requests to report in the current view yet.",
     "当前视图：并发档 <b>c{c}<\/b>，指标 <b>{m}<\/b>，项目 = {modes}": "Current view: concurrency level <b>c{c}<\/b>, metric <b>{m}<\/b>, item = {modes}",
     "待命": "Standby",
-    "总吞吐 = 组内总 token ÷ 忙碌时间（Σ每请求活跃窗口 ÷ 并发数）。与单路同分母，所以并发 1 时两者相等；含派发间隙与收尾空转的墙钟产能见导出 JSON 的 wall*Throughput 字段。": "Aggregate throughput = total tokens in the group ÷ busy time (Σ per-request active windows ÷ concurrency). It shares the same denominator as per-request throughput, so the two are equal at concurrency 1; wall-clock throughput including dispatch gaps and tail idle time is in the wall*Throughput fields of the exported JSON.",
+    "总吞吐 = 组内总 token ÷ 忙碌时间（Σ每请求活跃窗口 ÷ 并发数）。与单路同分母，所以并发 1 时两者相等。": "Aggregate throughput = total tokens in the group ÷ busy time (Σ per-request active windows ÷ concurrency). It shares the same denominator as per-request throughput, so the two are equal at concurrency 1.",
     "总吞吐 tok/s": "Aggregate tok/s",
     "总耗时（墙钟，含预热与探测）": "Total elapsed (wall clock, includes warm-up and probe)",
     "悬停图表看该列全部数值": "Hover the chart to see all values in this column",
@@ -3661,7 +3659,6 @@
     renderWarnings(view);
     renderTopStatus(view);
     renderOverview(view);
-    enableExport(!!(state.viewing || state.run));
     maybeCompare();   // 运行中也跟着刷新（maybeCompare 内部按指纹决定是否重建）
   }
   function localizedSkipWarning(run) {
@@ -3700,7 +3697,6 @@
   function renderEmpty() {
     invalidateView();
     updateEmptyMode();
-    enableExport(false);
     var ov = $("resultsOverview");
     if (ov) {
       var grid = el("div", { "class": "result-grid result-grid-single" });
@@ -4210,50 +4206,8 @@
     }
   }
 
-  // ---------- records ----------
-  function enableExport(on) { $("btnExportJson").disabled = !on; $("btnExportCsv").disabled = !on; }
-
-  // ---------- export ----------
-  function download(filename, data, type) {
-    var blob = new Blob([data], { type: type });
-    var url = URL.createObjectURL(blob);
-    var a = el("a", { href: url, download: filename });
-    document.body.appendChild(a); a.click();
-    setTimeout(function () { URL.revokeObjectURL(url); document.body.removeChild(a); }, 500);
-  }
+  // 只保留写历史记录需要的脱敏副本；导出功能已移除
   function stripKey(cfg) { if (!cfg) return cfg; var c = {}; for (var k in cfg) if (k !== "apiKey") c[k] = cfg[k]; return c; }
-  function currentExportRun() { return state.viewing || state.run; }
-  function exportJSON() {
-    var run = currentExportRun(); if (!run) return;
-    var rep = { exportedAt: new Date().toISOString(), engineVersion: (B && B.version) || null, run: JSON.parse(JSON.stringify(run, function (k, v) { return k === "apiKey" ? undefined : v; })) };
-    rep.run.config = stripKey(rep.run.config);
-    download("llm-bench-" + stamp(run) + ".json", JSON.stringify(rep, null, 2), "application/json");
-  }
-  function csvCell(v) {
-    var s = v == null ? "" : String(v);
-    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // 公式注入防护
-    if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
-    return s;
-  }
-  function exportCSV() {
-    var run = currentExportRun(); if (!run) return;
-    var head = ["groupLabel", "groupMode", "concurrency", "index", "status", "inputChars", "category", "ttftMs", "firstContentMs", "lastOutputMs", "e2eMs", "promptTokens", "completionTokens", "reasoningTokens", "usageSource", "prefillTps", "decodeTps", "tpotMs", "endToEndTps", "charTps", "finishReason", "startMs", "endMs", "error"];
-    var lines = [head.map(csvCell).join(",")];
-    var gmap = {}; (run.groups || []).forEach(function (g) { gmap[g.id] = g; });
-    (run.records || []).forEach(function (r) {
-      var g = gmap[r.groupId] || {};
-      var m = r.metrics || {};
-      var row = [r.groupLabel, g.mode, r.concurrency != null ? r.concurrency : (g.concurrency || 1), r.index, r.status, g.inputChars, g.category, r.ttftMs, r.firstContentMs, r.lastOutputMs, r.e2eMs, r.promptTokens, r.completionTokens, r.reasoningTokens, r.usageSource, m.prefillTps, m.decodeTps, m.tpotMs, m.endToEndTps, m.charTps, r.finishReason, r.startMs, r.endMs, r.error];
-      lines.push(row.map(csvCell).join(","));
-    });
-    (run.groups || []).forEach(function (g) {
-      if (g.status !== "skipped") return;
-      lines.push([g.label, g.mode, g.concurrency || 1, "", "skipped", g.inputChars, g.category, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
-        loc(g.skipReason || g.overReason) || t("超出模型上下文上限")].map(csvCell).join(","));
-    });
-    download("llm-bench-" + stamp(run) + ".csv", "\ufeff" + lines.join("\r\n"), "text/csv");
-  }
-  function stamp(run) { var s = (run && run.startedAt) ? run.startedAt : new Date().toISOString(); return s.replace(/[:.]/g, "-"); }
 
   // ---------- history ----------
   function trimRunForStore(run) {
@@ -4437,7 +4391,7 @@
   function viewHistory(h) {
     state.viewing = h.run;
     invalidateView();
-    renderRun(state.run); // 有实时 run 时导出仍指向实时数据；展示走 state.viewing
+    renderRun(state.run); // 有实时 run 时保持实时视图的就绪状态；展示走 state.viewing
     setStatus(h.run.status === "failed" ? "error" : h.run.status === "completed" ? "done" : "idle",
       t("历史快照 · {mode} · {st}", { mode: histModeText(h.run.config),
         st: h.run.status === "stopped" ? t("部分结果") : h.run.status === "failed" ? t("失败") : t("已完成") }));
@@ -4453,7 +4407,6 @@
     hideCompare();
     if (state.run) updateStatusFromRun(state.run); else { setStatus("idle", t("待命")); renderTopStatus(null); }
     if (state.run) renderRun(state.run); else renderEmpty();
-    enableExport(!!state.run);
     renderHistory();
   }
   // 档位对比口径：只比较两份记录都启用的模式（模式差异已由 modes 单独报出），
@@ -4636,8 +4589,6 @@
     $("btnStop").addEventListener("click", onStop);
     $("btnConnect").addEventListener("click", onConnect);
     $("btnProbe").addEventListener("click", onProbe);
-    $("btnExportJson").addEventListener("click", exportJSON);
-    $("btnExportCsv").addEventListener("click", exportCSV);
     $("btnSaveConfig").addEventListener("click", saveConfig);
     $("btnDelSel").addEventListener("click", deleteSelectedHistory);
     $("btnClearHist").addEventListener("click", function () {

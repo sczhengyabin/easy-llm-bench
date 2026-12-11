@@ -6,12 +6,12 @@ Docs: [English](README.md) · [中文](README_zh.md)
 
 ![Earlier results view: status bar, context × concurrency line chart and heatmap (data from the built-in mock server)](screenshot-en.png)
 
-*The screenshot shows the earlier results layout (line chart + heatmap); the status bar, history, baseline comparison and exports visible in it are still current, but its left settings column still has Prefill / Decode toggle switches, one context length field shared by both modes, and an estimated-formal-requests note — all three are gone now: Prefill and Decode each have their own context list and both run by default (see [Quick start](#quick-start)). The current results overview is described under [Results](#results). Data comes from the built-in mock server (see [Development verification](#development-verification)).*
+*The screenshot shows the earlier results layout (line chart + heatmap). Its status bar, history and baseline comparison are still current, but the **Export JSON / Export CSV** buttons it shows at the top right no longer exist — result export was removed, so results stay in the page and in local history — and the **中文 / EN** switch has moved from that top-right corner into the brand block at the top left next to the logo. Its left settings column also still has Prefill / Decode toggle switches, one context length field shared by both modes, and an estimated-formal-requests note — all three are gone now: Prefill and Decode each have their own context list and both run by default (see [Quick start](#quick-start)). The current results overview is described under [Results](#results). Data comes from the built-in mock server (see [Development verification](#development-verification)).*
 
 ## Quick start
 
 1. Open `easy-llm-bench.html` in Chrome / Edge.
-2. Fill in the API Base URL (e.g. `http://localhost:8000/v1`), click **Get models** and pick a model or type a custom ID; fill in the API Key when authentication is required (kept in page memory only, never written to configs, history, or exports).
+2. Fill in the API Base URL (e.g. `http://localhost:8000/v1`), click **Get models** and pick a model or type a custom ID; fill in the API Key when authentication is required (kept in page memory only, never written to configs or history).
 3. Both phases are measured by default: the left settings column is split into a **Prefill block first, then a Decode block**, and each block carries its own prefilled context size list, so clicking **Start measurement** runs Prefill and then Decode with no mode switch to set. The two lists are independent, so the phases can measure different context length levels. To skip a phase, clear its context size list — an empty list means that phase does not run (and at least one list must be non-empty; with neither filled there is nothing to measure). Set the context levels (e.g. `2K,8K,32K`), the concurrency levels (`1,2,4`) and the other parameters, then click **Start measurement**.
 4. Supplementary notes for every setting live in native hover tooltips (on the input when there is one, otherwise on the small heading).
 
@@ -32,7 +32,7 @@ The directives live in the prompt and are best-effort: reasoning models may stil
 
 ## Key rules
 
-- **Context window limit is entered in tokens** on the top row (`400K` / `1M` supported); the rule is `concurrency × (level context + maxTokens of the mode) ≤ limit`, where concurrency is that Decode level's concurrency and is always 1 for Prefill (measured at fixed single concurrency). Over-budget groups are skipped by default (marked Skipped: over limit in the Decode matrix, kept as a `skipped` row with the reason in the CSV); checking **Force run** runs them anyway.
+- **Context window limit is entered in tokens** on the top row (`400K` / `1M` supported); the rule is `concurrency × (level context + maxTokens of the mode) ≤ limit`, where concurrency is that Decode level's concurrency and is always 1 for Prefill (measured at fixed single concurrency). Over-budget groups are skipped by default (marked "Skipped: over limit" in the Decode matrix, reason on hover); checking **Force run** runs them anyway.
 - **Prefill runs first: one formal request per selected Prefill context at fixed single concurrency**. Prefill does not use the concurrency levels at all — each selected level of the Prefill block's own context list gets exactly 1 formal request at c=1, so its formal sample count is 1 per context and its values appear in the Prefill table only (never in the Decode matrices). Every Prefill group completes before the first Decode group starts.
 - **Decode follows the concurrency levels as the outermost loop**: all Decode groups run first at c=1, then c=2, c=4; levels never interleave. The Decode groups are built from the Decode block's own selected context levels (which need not match the Prefill ones). Each group runs one round per level (a round = as many in-flight requests as that level's concurrency), so the Decode formal sample count equals the concurrency level. Total formal requests = number of Prefill context groups + number of Decode base groups × Σ concurrency levels; over-limit groups are still skipped and left out of that total unless **Force run** is checked.
 - **Warm-up defaults to "Auto"**: one single request (c1) at the longest *runnable* Prefill context length is sent before the first runnable Prefill group — the length respects the context budget unless **Force run** is checked, so it is not the longest configured level when that one is skipped; on actually entering a Decode concurrency level, one short-context Decode round at the shortest level runs first (concurrency = that level, once per level). Neither enters the statistics. A phase whose context list is empty is skipped and warms nothing: Prefill-only sends just the long Prefill request, Decode-only runs just the per-level Decode rounds. Decode's KV prefix cache is keyed by content and only gets warm with the real prompt, while Prefill's cache is deliberately kept cold. Can also be set to "1 per group" or "Off".
@@ -41,9 +41,9 @@ The directives live in the prompt and are best-effort: reasoning models may stil
 
 ## UI Language
 
-The **中文 / EN** switch in the top-right corner changes the UI language; the choice is stored in `localStorage` (`llm-bench-lang-v1`) and, on first open, the browser language decides. Switching immediately redraws the config area, results area, history, and baseline comparison.
+The **中文 / EN** switch in the top-left brand block, next to the logo, changes the UI language; the choice is stored in `localStorage` (`llm-bench-lang-v1`) and, on first open, the browser language decides. Switching immediately redraws the config area, results area, history, and baseline comparison.
 
-The English catalog is the `#bench-i18n` script in the file: the Chinese source text is the key and missing entries fall back to Chinese as-is, so translations can be added incrementally. Language affects UI copy only — the prompts (random context, category directives, custom prompt) are not translated, so both languages send the exact same requests, and history and export files are unaffected; engine-generated Chinese (stage names, group names, over-limit reasons) is localized at display time.
+The English catalog is the `#bench-i18n` script in the file: the Chinese source text is the key and missing entries fall back to Chinese as-is, so translations can be added incrementally. Language affects UI copy only — the prompts (random context, category directives, custom prompt) are not translated, so both languages send the exact same requests, and history is unaffected; engine-generated Chinese (stage names, group names, over-limit reasons) is localized at display time.
 
 ## Results
 
@@ -61,7 +61,8 @@ The English catalog is the `#bench-i18n` script in the file: the Chinese source 
 - With several categories selected the matrices scroll vertically together; when the window is too narrow for a matrix, that matrix scrolls horizontally inside its own box, so the page itself never scrolls sideways.
 - **Baseline comparison compares speed only**: per group it lists `TTFT mean` and `speed tok/s mean` as "baseline → current" with percentage deltas (lower TTFT is better, ▲ means slower; speed uses the group's own unit, ▲ means faster). It refreshes while a run is in progress; groups not finished yet show "—".
 - The last 10 runs are kept in local history, named "model + time" by default, with inline rename (double-click the name) and multi-select delete; differing parameters are annotated.
-- Export the currently viewed run as a JSON report and CSV details: per-request timing, output text, end-to-end latency, TPOT, token counts, P50/P95, wall-clock throughput, and usage coverage live only in the export files. Output and reasoning text are capped at 32,768 characters each per request.
+- On desktop, the connection settings share the top row with the brand, so the results start directly below the connection settings.
+- Results stay in the page and local history; there are no CSV or JSON downloads.
 
 ## Metric definitions
 
@@ -73,8 +74,8 @@ The English catalog is the `#bench-i18n` script in the file: the Chinese source 
 | Decode approximate rate | `(completion_tokens - 1) / (last output time − first output time)`; requires at least two output events |
 | TPOT (approximate) | Reciprocal of the Decode approximate rate, in ms/token |
 | Per-request / aggregate tok/s | Per-request = mean of the per-request rates; aggregate = successful tokens / formal window (input tokens for Prefill, output tokens for Decode) |
-| Group output throughput | Effective output tokens / **busy time** (Σ per-request active windows ÷ concurrency) — the same denominator as per-request speed, so the two are equal at concurrency 1; wall-clock figures including dispatch gaps are in the exported JSON as `wallOutputThroughput` / `wallInputThroughput` |
-| P50 / P95 | Nearest-rank percentiles over successful requests, kept in the export files |
+| Group output throughput | Effective output tokens / **busy time** (Σ per-request active windows ÷ concurrency) — the same denominator as per-request speed, so the two are equal at concurrency 1; the wall-clock variant including dispatch gaps is kept in the run data but not displayed |
+| P50 / P95 | Nearest-rank percentiles over successful requests, kept in the run data but not displayed |
 
 **SSE chunks are not tokens.** Decode rate is affected by server-side chunking and buffering and is only approximate; when the server reports hidden reasoning tokens without a reasoning stream, Decode speed and TPOT are left empty. Tokens are never estimated without complete `usage`, missing metrics show `—`, and throughput is computed only when usage is present for all successful requests. Warm-up and the compatibility probe never enter the formal samples. All of this is measured browser-side, including network and browser connection queueing: keep the page in the foreground and compare models under identical parameters.
 
