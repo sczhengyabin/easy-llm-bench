@@ -512,7 +512,7 @@
   .cmp-col-meta{font-family:var(--mono); font-size:10.5px; line-height:1.25; color:var(--ro-muted); overflow-wrap:anywhere}
   .cmp-base-pick{display:inline-flex; align-items:center; gap:4px; font-size:10.5px; color:var(--ro-muted); cursor:pointer; margin-top:1px}
   .cmp-base-pick input{width:12px; height:12px; margin:0; accent-color:var(--ro-teal); cursor:pointer}
-  /* 共享指标图例：TTFT (ms) · 速度 (tok/s) · 成功 */
+  /* 共享指标图例：速度 (tok/s) · 成功 */
   .cmp-legend{display:flex; flex-wrap:wrap; align-items:baseline; gap:1px 6px; margin:0 11px; font-size:10.5px; line-height:1.45; color:var(--ro-muted)}
   .cmp-legend b{font-family:var(--mono); font-weight:600; color:var(--ro-ink)}
   .cmp-legend-sep{font-family:var(--mono); color:var(--line-3); user-select:none}
@@ -679,7 +679,7 @@
         <div class="row-field">
           <label class="flabel" for="lengthsDecode">上下文长度档位</label>
           <textarea id="lengthsDecode" class="mono" rows="2" spellcheck="false" placeholder="留空则不测 Decode"
-                    title="Decode 的上下文档位，与 Prefill 的档位互相独立：逗号分隔，最多 16 档，每档 1K–1024K；可写 2K / 1.5K 或直接写字符数（1K = 1024 字符，1M = 1024K）。Decode 用该规模的随机上下文做前缀、类别指令在末尾；同一类别里小档位是大档位的字符前缀、同组请求复用同一份上下文，便于命中服务端前缀缓存。留空则不测 Decode；两组都留空无法开始。">2K,8K,32K</textarea>
+                    title="Decode 的上下文档位，与 Prefill 的档位互相独立：逗号分隔，最多 16 档，每档 1K–1024K；可写 2K / 1.5K 或直接写字符数（1K = 1024 字符，1M = 1024K）。Decode 用该规模的固定上下文做前缀、类别指令在末尾；同一类别里小档位是大档位的字符前缀、同组请求复用同一份上下文，便于命中服务端前缀缓存。留空则不测 Decode；两组都留空无法开始。">2K,8K,32K</textarea>
         </div>
         <div class="grid-2">
           <div class="row-field" id="rowMaxDecode">
@@ -694,21 +694,21 @@
           </div>
         </div>
         <div class="row-field">
-          <span class="flabel" id="catsLabel" title="每类请求 = Decode 档位的随机上下文前缀 + 类别指令（深度思考要求先思考，其余要求不要思考）。&#10;同一类别各档位共用一条随机文本、小档位是大档位的前缀，同组请求复用同一 prompt，跨档位、跨并发都能命中前缀缓存。&#10;指令只是提示词层面约束，推理模型仍可能产生隐藏思考；如需从服务端关闭 thinking，可在下方「关闭思考额外 JSON 参数」填写（只对创意写作 / 代码生成 / 循环数数发送，深度思考类别不发送）。&#10;悬停单个类别可看该类别的说明。">任务类别</span>
+          <span class="flabel" id="catsLabel" title="每类请求 = Decode 档位的固定上下文前缀 + 类别指令（深度思考要求先思考，其余要求不要思考）。&#10;同一类别各档位共用一条跨运行固定的文本、小档位是大档位的前缀，同组请求复用同一 prompt，跨档位、跨并发可命中前缀缓存。&#10;指令只是提示词层面约束，推理模型仍可能产生隐藏思考；如需从服务端关闭 thinking，可在下方「关闭思考额外 JSON 参数」填写（只对创意写作 / 代码生成 / 循环数数发送，深度思考类别不发送）。&#10;悬停单个类别可看该类别的说明。">任务类别</span>
           <div class="cats" id="cats" role="group" aria-labelledby="catsLabel"></div>
         </div>
         <div class="row-field">
           <label class="flabel" for="extraJSON"
-                 title="可选。填写后会原样浅合并进 POST /chat/completions 的顶层 JSON（等价于 OpenAI Python SDK 的 extra_body 语义，但本页面不发送 extra_body 包装层），例如 {&quot;chat_template_kwargs&quot;:{&quot;enable_thinking&quot;:false}}。&#10;只对 Decode 中类别为「创意写作 / 代码生成 / 循环数数」的正式请求发送，以及真正使用这些类别的预热请求（自动预热的短上下文 Decode 跟随「当前选中的第一个类别」，只有该类别属于这三类时才会带上）；「深度思考」类别、Prefill、usage 探测与模型列表都不会发送。&#10;是否真正关闭思考取决于上游服务是否支持这些字段；留空或 {} 表示不发送。内置请求字段（model / messages / stream / max_tokens / max_completion_tokens / temperature / stream_options / n）不可被覆盖。">关闭思考额外 JSON 参数</label>
+                 title="可选。填写后会原样浅合并进 POST /chat/completions 的顶层 JSON（等价于 OpenAI Python SDK 的 extra_body 语义，但本页面不发送 extra_body 包装层），例如 {&quot;chat_template_kwargs&quot;:{&quot;enable_thinking&quot;:false}}。&#10;只对 Decode 中类别为「创意写作 / 代码生成 / 循环数数」的正式请求发送，以及真正使用这些类别的预热请求；「深度思考」类别、Prefill、usage 探测与模型列表都不会发送。&#10;是否真正关闭思考取决于上游服务是否支持这些字段；留空或 {} 表示不发送。内置请求字段（model / messages / stream / max_tokens / max_completion_tokens / temperature / stream_options / n）不可被覆盖。">关闭思考额外 JSON 参数</label>
           <input type="text" id="extraJSON" class="mono" value="" autocomplete="off" spellcheck="false"
                  placeholder="{&quot;chat_template_kwargs&quot;:{&quot;enable_thinking&quot;:false}}"
-                 title="可选。填写后会原样浅合并进 POST /chat/completions 的顶层 JSON（等价于 OpenAI Python SDK 的 extra_body 语义，但本页面不发送 extra_body 包装层），例如 {&quot;chat_template_kwargs&quot;:{&quot;enable_thinking&quot;:false}}。&#10;只对 Decode 中类别为「创意写作 / 代码生成 / 循环数数」的正式请求发送，以及真正使用这些类别的预热请求（自动预热的短上下文 Decode 跟随「当前选中的第一个类别」，只有该类别属于这三类时才会带上）；「深度思考」类别、Prefill、usage 探测与模型列表都不会发送。&#10;是否真正关闭思考取决于上游服务是否支持这些字段；留空或 {} 表示不发送。内置请求字段（model / messages / stream / max_tokens / max_completion_tokens / temperature / stream_options / n）不可被覆盖。" />
+                 title="可选。填写后会原样浅合并进 POST /chat/completions 的顶层 JSON（等价于 OpenAI Python SDK 的 extra_body 语义，但本页面不发送 extra_body 包装层），例如 {&quot;chat_template_kwargs&quot;:{&quot;enable_thinking&quot;:false}}。&#10;只对 Decode 中类别为「创意写作 / 代码生成 / 循环数数」的正式请求发送，以及真正使用这些类别的预热请求；「深度思考」类别、Prefill、usage 探测与模型列表都不会发送。&#10;是否真正关闭思考取决于上游服务是否支持这些字段；留空或 {} 表示不发送。内置请求字段（model / messages / stream / max_tokens / max_completion_tokens / temperature / stream_options / n）不可被覆盖。" />
         </div>
       </div>
 
       <!-- 公共参数：Prefill 与 Decode 共用 -->
       <div class="panel-sec" id="secShared" role="group" aria-labelledby="secSharedTitle">
-        <div class="sec-head"><span class="sec-title" id="secSharedTitle" title="两个模式共用：超时、预热、usage 统计。temperature 固定 0（采样温度只会带来输出长度抖动）。&#10;预热默认「自动」：Decode 每个实际运行的并发档 1 轮最短档位 + 全程 1 条最长可运行档位 Prefill（c1），不计入统计。">公共参数</span><span class="sec-note">Prefill / Decode 共用</span></div>
+        <div class="sec-head"><span class="sec-title" id="secSharedTitle" title="两个模式共用超时、预热和 usage 统计。temperature 固定为 0。&#10;自动预热使用最长可运行档位，Decode 每个并发档下每类一次，Prefill 全程一次。">公共参数</span><span class="sec-note">Prefill / Decode 共用</span></div>
         <div class="grid-2">
           <div class="row-field">
             <label for="timeout">超时（秒）</label>
@@ -726,8 +726,8 @@
         </div>
         <div class="row-field">
           <label for="warmupMode">预热</label>
-          <select id="warmupMode" title="自动（推荐）：Decode 每个实际运行的并发档，在首个未跳过的 Decode 组之前，用最短档位跑一轮短上下文 Decode（并发数 = 该档）；Prefill 全程只在首个未跳过的 Prefill 组之前，用单并发跑一条最长可运行档位（c1；超限被跳过的档位不会为此多发请求）。只热需要的东西——Decode 的前缀缓存按内容键控、CUDA graph 按 batch 桶在启动时捕获，Prefill 的缓存则是故意要冷的，不做每组预热。&#10;每组 1 条：每档每组正式轮之前各跑 1 条同形状预热（旧行为，代价最高）。&#10;预热请求一律不计入统计；失败只记警告，除非是连接 / 鉴权级错误。">
-            <option value="auto">自动（推荐）：Decode 每个实际并发档 1 轮短 Decode + 全程 1 条长 Prefill</option>
+          <select id="warmupMode" title="自动（推荐）：每个并发档下，每个 Decode 类别首次测量前，单独发送一条该类别最长可运行档位的请求，最多生成 1 个 token。Prefill 全程只预热一次，使用最长可运行档位的随机输入。&#10;每组 1 条：每组正式测量前按该组参数预热一次。&#10;预热不计入测量结果。">
+            <option value="auto">自动（推荐）：Decode 按并发档和类别预热最长档，Prefill 预热一次</option>
             <option value="group">每组 1 条：该组正式轮之前预热 1 条</option>
             <option value="off">关闭</option>
           </select>
@@ -916,21 +916,20 @@
     _randPos += 4;
     return v >>> 0;
   }
-  function randInt(n) {
-    if (n <= 0) return 0;
-    return rand32() % n;
+  function logRandom(next32) {
+    const randInt = n => next32() % n;
+    const pick = arr => arr[randInt(arr.length)];
+    function randHex(n) {
+      let s = '';
+      for (let i = 0; i < n; i++) s += '0123456789abcdef'[randInt(16)];
+      return s;
+    }
+    return { randInt, pick, randHex };
   }
-  function pick(arr) {
-    return arr[randInt(arr.length)];
-  }
-  function randHex(n) {
-    let s = '';
-    const hex = '0123456789abcdef';
-    for (let i = 0; i < n; i++) s += hex[randInt(16)];
-    return s;
-  }
+  const freshRandom = logRandom(rand32);
+
   function runId() {
-    return 'run-' + Date.now().toString(36) + '-' + randHex(8);
+    return 'run-' + Date.now().toString(36) + '-' + freshRandom.randHex(8);
   }
   function isoNow() {
     return new Date().toISOString();
@@ -973,9 +972,9 @@
     return u.toString();
   }
 
-  // ------------------------------------------------- 随机 prefill 上下文
+  // ------------------------------------------------- 合成日志上下文
   // 合成一批"运维日志/指标记录"式文本。每一行（包括随机会话头）的各字段
-  // 均由 crypto 随机生成，整体从首个字符起熵就很高，能显著降低服务端共享
+  // 在 Prefill 中用 crypto 随机生成，整体从首个字符起熵就很高，能显著降低服务端共享
   // 前缀缓存命中概率。但请注意：这不等于保证服务端零缓存命中——chat 模板、
   // 固定的尾部问句以及随机 hex 的偶然相同首字符都可能造成少量前缀共享。
   // 不依赖任何真实 tokenizer。
@@ -986,7 +985,8 @@
   const UNITS = ['ms', 'kb', 'qps', 'ops', 'rps', 'mb', 'pkt', 'rows'];
   const MODULES = ['gateway', 'scheduler', 'ingest', 'compactor', 'router', 'shuffler', 'archiver', 'indexer', 'balancer', 'collector', 'prefetch', 'reducer', 'auditor', 'forwarder'];
 
-  function randLine() {
+  function randLine(random) {
+    const { randInt, pick, randHex } = random;
     const year = 2019 + randInt(9);
     const mo = String(1 + randInt(12)).padStart(2, '0');
     const dy = String(1 + randInt(28)).padStart(2, '0');
@@ -1013,18 +1013,34 @@
   }
 
   function generatePrefillContext(chars) {
+    return generateLogContext(chars, freshRandom);
+  }
+
+  function generateDecodeContext(chars, category) {
+    // 每类独立重置 xorshift32，避免档位、类别顺序和预热影响输入。
+    let state = parseInt(fnv1a(category), 16) || 1;
+    const random = logRandom(() => {
+      state ^= state << 13;
+      state ^= state >>> 17;
+      state ^= state << 5;
+      return state >>> 0;
+    });
+    return generateLogContext(chars, random);
+  }
+
+  function generateLogContext(chars, random) {
+    const { randInt, pick, randHex } = random;
     if (!Number.isInteger(chars) || chars <= 0) {
       throw new Error('context 长度必须是正整数');
     }
     const lines = [];
-    // 首行也是纯随机会话头（首个字符即随机 hex），保证 prompt 开头无前缀
     lines.push(
       randHex(8) + '-' + randHex(8) + ' session batch=' + randHex(8) + ' seed=' + randInt(2147483647) +
       ' node=' + pick(MODULES) + randInt(999) + ' host=' + pick(WORDS_A) + '-' + randHex(4) + '.local'
     );
     let total = lines[0].length + 1;
     while (total < chars + 160) {
-      const l = randLine();
+      const l = randLine(random);
       lines.push(l);
       total += l.length + 1;
     }
@@ -1034,7 +1050,7 @@
   const PREFILL_TAIL = '\n\n请阅读以上随机合成记录，用一句话概括这批数据的整体状况。';
   const DECODE_CTX_LEAD = '\n\n请基于以上随机记录回答下面的问题：';
 
-  // 从 decode prompt 中取出随机上下文前缀（前缀 = 第一个 lead 标记之前）
+  // 从 decode prompt 中取出固定上下文前缀（前缀 = 第一个 lead 标记之前）
   function decodeContextOf(prompt) {
     const s = String(prompt == null ? '' : prompt);
     const i = s.indexOf(DECODE_CTX_LEAD);
@@ -1393,7 +1409,7 @@
       cfg.concurrency = 1;
     }
     cfg.warmups = requireInt('warmups', cfg.warmups, 1, 0, 20);
-    // 预热策略：auto = 每个并发档一轮短上下文 Decode（并发数 = 该档）+ 全程一条长上下文 Prefill（c1）；
+    // 预热策略：auto = 每个并发档下每类一条最长可运行 Decode+ 全程一条长上下文 Prefill（c1）；
     // group = 每组正式轮前 warmups 条（旧行为）；off = 不预热。
     // 未显式指定时按 warmups 推导，保持旧配置与旧调用方兼容。
     const WARMUP_MODES = ['auto', 'group', 'off'];
@@ -2479,7 +2495,7 @@
       return custom ? base + '\n\n附加要求：' + custom : base;
     };
     const decodeInstructionOf = (group) => instructionOfCategory(group.category);
-    // 同类别的各上下文档位共用同一条随机文本：小档位就是大档位的字符前缀，
+    // 同类别的各上下文档位共用同一条跨运行固定的文本：小档位就是大档位的字符前缀，
     // 组内所有请求（含预热）复用同一 prompt，服务端前缀缓存才能命中
     const decodeLadder = {};
     if (cfg.modes.indexOf('decode') >= 0) {
@@ -2491,7 +2507,7 @@
         for (const len of decodeLens) {
           maxBudget = Math.max(maxBudget, len - instr.length - DECODE_CTX_LEAD.length - 8);
         }
-        if (maxBudget >= 128) decodeLadder[catId] = generatePrefillContext(maxBudget);
+        if (maxBudget >= 128) decodeLadder[catId] = generateDecodeContext(maxBudget, catId);
       }
     }
     const decodePromptOf = (group) => {
@@ -2500,7 +2516,7 @@
       if (!chars) return instr;
       const budget = chars - instr.length - DECODE_CTX_LEAD.length - 8;
       const ladder = decodeLadder[group.category];
-      if (budget < 128 || !ladder) return instr;   // 档位太小放不下随机前缀时退化为纯指令
+      if (budget < 128 || !ladder) return instr;   // 档位太小放不下固定前缀时退化为纯指令
       return ladder.slice(0, budget) + DECODE_CTX_LEAD + instr;
     };
     const promptCache = {};
@@ -2597,7 +2613,7 @@
       decode: Object.assign({}, cfg, { maxTokens: cfg.maxTokensByMode.decode }),
     };
     // Prefill 每请求重新随机（保持冷缓存、避免前缀命中）；Decode 复用组内同一 prompt
-    // （同类别各档位共享同一条随机文本的前缀），让服务端前缀缓存可以命中
+    // （同类别各档位共享同一条跨运行固定的文本的前缀），让服务端前缀缓存可以命中
     const makePrompt = (group) => {
       if (group.mode === 'prefill') {
         const tail = PREFILL_TAIL;
@@ -2607,76 +2623,45 @@
       return decodePromptCached(group);
     };
 
-    // 预热（warmupMode='auto'）：只热真正需要预热的东西，两种预热条件按模式 / 实际运行组分开判断。
-    // decode 的前缀缓存按内容键控（vLLM 块哈希链 / SGLang radix tree），CUDA graph 只在 decode
-    // 且按启动时捕获的 batch 桶生效，所以每个「实际运行的 Decode 并发档」在首个未跳过的 Decode 组之前
-    // 用最短档位跑一轮短上下文 Decode（并发数 = 该档），顺带把同类别更长档位的公共前缀也写进缓存；
-    // prefill 走 eager、缓存是故意要冷的，全程只需一条最长档位的长 Prefill（固定 c1）来热连接与首个请求路径。
-    // 档位口径：勾选跳过时取「实际会跑的最长 Prefill 档」，不会在被跳过的档位上白跑一条；
-    // 强制运行时所有组都会跑，取配置里的最长档。Decode 仍取最短档（预算随档位单调增长，两者等价）。
-    // Prefill 与 Decode 的档位各自独立，预热也各按自己的列表取档。
-    const prefillWarmLens = lengthsForMode(cfg, 'prefill');
-    const decodeWarmLens = lengthsForMode(cfg, 'decode');
-    const warmShortLen = Math.min.apply(null, decodeWarmLens);
-    const longestRunnablePrefillLen = () => {
-      const configured = Math.max.apply(null, prefillWarmLens);
-      if (!cfg.skipOverLimit) return configured;
-      let best = 0;
+    // 按正式请求的预算选最长可运行组，直接复用其类别、指令和上下文。
+    const warmKey = g => g.mode === 'prefill' ? 'prefill' : g.concurrency + ':' + g.category;
+    const pendingWarmups = new Map();
+    if (cfg.warmupMode === 'auto') {
       for (const g of runObj.groups) {
-        if (g.mode === 'prefill' && !g.overLimit && (g.inputChars || 0) > best) best = g.inputChars || 0;
+        if (g.overLimit && cfg.skipOverLimit) continue;
+        const key = warmKey(g);
+        const prev = pendingWarmups.get(key);
+        if (!prev || g.inputChars > prev.inputChars) pendingWarmups.set(key, g);
       }
-      return best || configured;
-    };
-    let warmFatal = null;
-    let prefillLongWarmed = false;
-    const warmedDecodeLevels = new Set();
+    }
 
-    const warmRound = async (label, mode, inputChars, category, n, level) => {
-      const fake = { id: 'warmup#' + mode, mode: mode, category: category, inputChars: inputChars };
-      const prompt = makePrompt(fake);
+    const warmOnce = async (g) => {
+      const level = g.concurrency;
+      const label = g.mode === 'decode' ? g.label + ' · c' + level : '长上下文 Prefill（' + fmtCtx(g.inputChars) + ' · c1）';
+      setPhase('预热：' + label);
+      const warmCfg = g.mode === 'decode' ? { ...cfgByMode.decode, maxTokens: 1 } : cfgByMode.prefill;
+      const prompt = makePrompt(g);
       const t0 = nowMs();
-      const jobs = [];
-      for (let i = 0; i < n; i++) {
-        jobs.push(performStreamRequest({
-          cfg: cfgByMode[mode],
-          messages: [{ role: 'user', content: prompt }],
-          withUsageOption,
-          // 预热严格跟随该预热 prompt 的类别：深度思考 / Prefill 预热不带额外 JSON
-          extraBody: extraBodyForCategory(cfgByMode[mode], category),
-          signal,
-          fetchImpl,
-          timeoutMs: cfg.timeoutMs,
-          baseNow,
-          collectContent: false,
-        }));
-      }
-      const res = await Promise.all(jobs);
+      const res = await performStreamRequest({
+        cfg: warmCfg,
+        messages: [{ role: 'user', content: prompt }],
+        withUsageOption,
+        extraBody: extraBodyForCategory(warmCfg, g.category),
+        signal,
+        fetchImpl,
+        timeoutMs: cfg.timeoutMs,
+        baseNow,
+        collectContent: false,
+      });
       const ms = nowMs() - t0;
       runObj.warmupDurationMs += ms;
       runObj.warmupMsByLevel[level] = (runObj.warmupMsByLevel[level] || 0) + ms;
-      if (res.some((r) => r.status === 'cancelled')) { stopped = true; return; }
-      const bad = res.filter((r) => !r.ok);
-      if (!bad.length) return;
-      const msg = '预热失败（' + label + '）：' + (bad[0].error || ('HTTP ' + bad[0].status));
-      // 连接 / 鉴权类失败：正式测量也必然跑不起来，直接终止；其余只告警并继续
-      const fatal = bad.every((r) => {
-        const code = r.httpStatus || 0;
-        return !code || code === 401 || code === 403 || code === 404;
-      });
-      if (fatal) warmFatal = msg;
-      else if (runObj.warnings.indexOf(msg + '，已继续正式测量') < 0) runObj.warnings.push(msg + '，已继续正式测量');
-    };
-
-    // Decode 每档预热：只由实际运行的 Decode 组触发，不会因为 Prefill 处在 c1 而凭空多出一轮 Decode 预热。
-    const warmDecodeLevel = async (level) => {
-      setPhase('预热：并发 ' + level + ' · 短上下文 Decode（' + fmtCtx(warmShortLen) + '）');
-      await warmRound('并发 ' + level + ' 短上下文 Decode', 'decode', warmShortLen, cfg.categories[0], level, level);
-    };
-    // Prefill 全程只预热一条最长可运行档位（固定 c1，计入 c1 的预热时长）。
-    const warmPrefillOnce = async () => {
-      const len = longestRunnablePrefillLen();
-      setPhase('预热：长上下文 Prefill（' + fmtCtx(len) + ' · c1）');
-      await warmRound('长上下文 Prefill c1', 'prefill', len, null, 1, 1);
+      if (res.status === 'cancelled') { stopped = true; return; }
+      if (res.ok) return;
+      const msg = '预热失败（' + label + '）：' + (res.error || ('HTTP ' + res.status));
+      const code = res.httpStatus;
+      if (!code || code === 401 || code === 403 || code === 404) return msg;
+      runObj.warnings.push(msg + '，已继续正式测量');
     };
 
     const skippedOverLimit = [];
@@ -2700,16 +2685,11 @@
         emit('group-end', { group });
         continue;
       }
-      // auto 预热：跳过组不触发（避免白跑），各自在首个未跳过组之前跑一次
-      if (cfg.warmupMode === 'auto' && group.mode === 'decode' && !warmedDecodeLevels.has(group.concurrency)) {
-        warmedDecodeLevels.add(group.concurrency);
-        await warmDecodeLevel(group.concurrency);
-        if (warmFatal) return failRun(warmFatal);
-        if (stopped) { finalizeStoppedGroup(group); continue; }
-      }
-      if (cfg.warmupMode === 'auto' && group.mode === 'prefill' && !prefillLongWarmed) {
-        prefillLongWarmed = true;
-        await warmPrefillOnce();
+      const key = warmKey(group);
+      const warmGroup = pendingWarmups.get(key);
+      if (warmGroup) {
+        pendingWarmups.delete(key);
+        const warmFatal = await warmOnce(warmGroup);
         if (warmFatal) return failRun(warmFatal);
         if (stopped) { finalizeStoppedGroup(group); continue; }
       }
@@ -2723,7 +2703,7 @@
         if (!runObj.warnings.includes(w)) runObj.warnings.push(w);
       }
 
-      // 每组预热（warmupMode='group'，旧行为）：真实随机 prompt；失败即 run failed（被停止则走 stopped 路径）
+      // 每组预热（warmupMode='group'，旧行为）：使用对应模式的 prompt；失败即 run failed（被停止则走 stopped 路径）
       if (cfg.warmupMode === 'group' && cfg.warmups > 0) {
         setPhase('预热：' + group.label);
         const warmStart = nowMs() - baseNow;
@@ -2951,11 +2931,10 @@
     "Prefill · Decode 基准": "Prefill · Decode benchmark",
     "Prefill · Decode 基准 · v": "Prefill · Decode Benchmark · v",
     "Prefill 请求的 max_tokens。保持很小（默认 16）：只关心首字延迟，输出越少越能突出 prefill 成本。它也计入上下文预算（Prefill 档位上下文 + 该值 ≤ 上限）。": "max_tokens for Prefill requests. Keep it very small (default 16): only time to first token matters, and less output better highlights the prefill cost. It also counts toward the context budget (Prefill level context + this value ≤ limit).",
-    "TTFT 均值": "TTFT mean",
     "categories 不同": "categories differ",
     "额外 JSON 不同": "extra JSON differs",
     "关闭思考额外 JSON 参数": "Extra JSON to disable thinking",
-    "可选。填写后会原样浅合并进 POST /chat/completions 的顶层 JSON（等价于 OpenAI Python SDK 的 extra_body 语义，但本页面不发送 extra_body 包装层），例如 {\"chat_template_kwargs\":{\"enable_thinking\":false}}。\n只对 Decode 中类别为「创意写作 / 代码生成 / 循环数数」的正式请求发送，以及真正使用这些类别的预热请求（自动预热的短上下文 Decode 跟随「当前选中的第一个类别」，只有该类别属于这三类时才会带上）；「深度思考」类别、Prefill、usage 探测与模型列表都不会发送。\n是否真正关闭思考取决于上游服务是否支持这些字段；留空或 {} 表示不发送。内置请求字段（model / messages / stream / max_tokens / max_completion_tokens / temperature / stream_options / n）不可被覆盖。": "Optional. When filled, the contents are shallow-merged into the top level of the POST /chat/completions JSON body (same semantics as extra_body in the OpenAI Python SDK, but this page never sends an extra_body wrapper), e.g. {\"chat_template_kwargs\":{\"enable_thinking\":false}}.\nOnly sent on eligible Decode formal requests whose category is Creative writing / Code generation / Cyclic counting, and on warm-up requests that actually use one of those categories (the automatic short-context Decode warm-up follows the first selected category, so it carries it only when that category is one of the three); the Deep thinking category, Prefill, usage probes and model listing never send it.\nWhether thinking is actually disabled depends on upstream support; blank or {} means not sent. Built-in request fields (model / messages / stream / max_tokens / max_completion_tokens / temperature / stream_options / n) cannot be overridden.",
+    "可选。填写后会原样浅合并进 POST /chat/completions 的顶层 JSON（等价于 OpenAI Python SDK 的 extra_body 语义，但本页面不发送 extra_body 包装层），例如 {\"chat_template_kwargs\":{\"enable_thinking\":false}}。\n只对 Decode 中类别为「创意写作 / 代码生成 / 循环数数」的正式请求发送，以及真正使用这些类别的预热请求；「深度思考」类别、Prefill、usage 探测与模型列表都不会发送。\n是否真正关闭思考取决于上游服务是否支持这些字段；留空或 {} 表示不发送。内置请求字段（model / messages / stream / max_tokens / max_completion_tokens / temperature / stream_options / n）不可被覆盖。": "Optional. When filled, the contents are shallow-merged into the top level of the POST /chat/completions JSON body (same semantics as extra_body in the OpenAI Python SDK, but this page never sends an extra_body wrapper), e.g. {\"chat_template_kwargs\":{\"enable_thinking\":false}}.\nOnly sent on eligible Decode formal requests whose category is Creative writing / Code generation / Cyclic counting, and on warm-up requests that actually use one of those categories; the Deep thinking category, Prefill, usage probes and model listing never send it.\nWhether thinking is actually disabled depends on upstream support; blank or {} means not sent. Built-in request fields (model / messages / stream / max_tokens / max_completion_tokens / temperature / stream_options / n) cannot be overridden.",
     "额外 JSON 参数不是合法的 JSON：{detail}": "Extra JSON is not valid JSON: {detail}",
     "额外 JSON 参数的根必须是 JSON 对象（不能是数组、null 或普通值）。": "Extra JSON must have a JSON object at the root (not an array, null or a primitive).",
     "额外 JSON 参数直接写顶层字段即可，不要再包一层 extra_body。": "Put extra fields at the top level; do not wrap them in extra_body.",
@@ -2969,7 +2948,7 @@
     "usage：": "usage: ",
     "{ctx} · {m}{c}（{dir}）": "{ctx} · {m}{c} ({dir})",
     "{m} 随上下文长度变化": "{m} vs context length",
-    "{row} · {ctx} · c{c} · TTFT {ttft} · 单路 {single} · 总吞吐 {agg} · n={n}{fail}": "{row} · {ctx} · c{c} · TTFT {ttft} · per-request {single} · aggregate {agg} · n={n}{fail}",
+    "{row} · {ctx} · c{c} · 单路 {single} · 总吞吐 {agg} · n={n}{fail}": "{row} · {ctx} · c{c} · per-request {single} · aggregate {agg} · n={n}{fail}",
     "、": ", ",
     "。": ".",
     "上下文 × 并发": "Context × Concurrency",
@@ -2980,14 +2959,14 @@
     "不能为空。": "Must not be empty.",
     "不选择": "None",
     "两次运行没有可匹配的分组（上下文档位、Decode 类别或并发档不一致），仅展示参数差异。": "The two runs have no matching groups (context levels, Decode categories, or concurrency levels differ); only parameter differences are shown.",
-    "两项可同时勾选、在同一次运行中一起测量。Prefill 测首字延迟（TTFT），每档只发 1 条、固定 c1；Decode 在随机上下文后追加类别指令测生成速度，每档每组跑一轮（并发数即样本数）。两项的上下文档位独立设置，temperature 固定 0。": "Prefill and Decode can be measured together in one run. Prefill measures time to first token (TTFT) with exactly 1 request per level at c1; Decode appends a category instruction after a random context and measures generation speed, running one round per group per level (the concurrency level is the sample count). Set context levels independently for each mode. Temperature is fixed at 0.",
+    "两项可同时勾选、在同一次运行中一起测量。Prefill 测首字延迟（TTFT），每档只发 1 条、固定 c1；Decode 在固定上下文后追加类别指令测生成速度，每档每组跑一轮（并发数即样本数）。两项的上下文档位独立设置，temperature 固定 0。": "Prefill and Decode can be measured together in one run. Prefill measures time to first token (TTFT) with exactly 1 request per level at c1; Decode appends a category instruction after a fixed context and measures generation speed, running one round per group per level (the concurrency level is the sample count). Set context levels independently for each mode. Temperature is fixed at 0.",
     "中文": "中文",
     "单文件可玩俄罗斯方块网页游戏，输出长、结构固定；已要求不要思考": "A single-file playable Tetris web page with long, fixed-structure output; thinking was requested to be disabled",
     "代码生成": "Code generation",
     "任务": "Task",
     "任务类别": "Task category",
     "任务不同": "task differs",
-    "两边的任务 Prompt 不同：速度与 TTFT 的变化率没有可比意义，只保留原始值。": "The two sides use different task prompts: speed and TTFT change rates are not comparable, so only raw values are shown.",
+    "两边的任务 Prompt 不同，只显示原始速度。": "The task prompts differ, so only raw speeds are shown.",
     "保存配置": "Save config",
     "停止": "Stop",
     "停止中…": "Stopping…",
@@ -3023,7 +3002,6 @@
     "在结果区打开所选记录的对比视图": "Open the comparison view for the selected entries in the results area",
     "历史对比": "Historical comparison",
     "基线：{name}": "Baseline: {name}",
-    "图例：TTFT (ms) · 速度 (tok/s) · 成功": "Legend: TTFT (ms) · speed (tok/s) · success",
     "口径与百分比说明": "Metric notes and percentages",
     "基线默认取所选记录里保存时间最早的一条，可在列头单选切换。": "The baseline defaults to the oldest saved entry in the selection; switch it with the radio in the column header.",
     "参数差异（相对基线 {name}）": "Parameter differences (vs baseline {name})",
@@ -3060,17 +3038,16 @@
     "有效吞吐 ": "Effective throughput ",
     "单路 ": "Per request ",
     "总吞吐 ": "Aggregate ",
-    "c{c} · TTFT {ttft} · 速度 {rate} · 成功 {ok}/{n}": "c{c} · TTFT {ttft} · speed {rate} · success {ok}/{n}",
-    "Prefill 速度为既有口径的有效吞吐（prompt tokens ÷ TTFT）；Decode 可切单路 / 总吞吐。": "Prefill speed is the documented effective throughput (prompt tokens ÷ TTFT); Decode can switch between per-request and aggregate.",
-    "百分比 = 相对基线的变化：▲ 数值高于基线、▼ 低于基线（速度越高越好，TTFT 越低越好）；只在同模式、同上下文、同并发且任务 Prompt 与速度口径都可判定为一致时给出，否则只给原始值，不做排名。": "Percentages are changes relative to the baseline: ▲ above baseline, ▼ below baseline (higher speed is better, lower TTFT is better). They appear only when mode, context, concurrency, task prompt and speed metric basis can all be judged to match; otherwise raw values only, with no ranking.",
-    "百分比 = 相对基线的变化：▲ 数值高于基线、▼ 低于基线（速度越高越好，TTFT 越低越好）。任务一致时 TTFT 可单独比较；速度还要两边同一口径都算得出，否则只给原始值，不做排名。": "Percentages are changes relative to the baseline: ▲ above baseline, ▼ below baseline (higher speed is better, lower TTFT is better). When the task matches, TTFT can be compared on its own; speed additionally requires both sides to be computable on the same basis, otherwise raw values only, with no ranking.",
+    "c{c} · 速度 {rate} · 成功 {ok}/{n}": "c{c} · speed {rate} · success {ok}/{n}",
+    "Prefill 显示有效吞吐，Decode 可切换单路速度与总吞吐。": "Prefill shows effective throughput. For Decode, switch between per-request speed and aggregate throughput.",
+    "▲ 表示速度高于基线，▼ 表示低于基线。仅在任务一致且双方都有相同口径的速度数据时显示百分比。": "▲ indicates a speed above the baseline and ▼ below it. Percentages appear only for matching tasks with comparable speeds on both sides.",
     "endpoint 路径不同": "endpoint path differs",
     "自定义 Prompt 不同": "custom prompt differs",
     " 设为基线": " Set as baseline",
     "口径不可比": "Metric basis not comparable",
     "「本次未测」「超限跳过」「已停止」是不同状态；有成功请求却算不出速率时标出「缺少 usage」。": "\"Not measured\", \"Skipped over limit\" and \"Stopped\" are different states; \"missing usage\" marks groups with successful requests but no computable speed.",
     "发一条极短请求，探测服务端是否返回 usage token 统计": "Send a very short request to probe whether the server returns usage token statistics",
-    "只对比速度：TTFT 越低越好（▲ 为变慢）；速度取该组自身口径——Prefill 组为输入 token/s、Decode 组为输出生成 tok/s（▲ 为变快）。": "Speed-only comparison: lower TTFT is better (▲ means slower); speed uses each group's own measure — input tokens/s for Prefill groups and output generation tok/s for Decode groups (▲ means faster).",
+    "Prefill 显示输入速度，Decode 显示输出生成速度。▲ 表示比基线更快。": "Prefill shows input speed and Decode shows generation speed. ▲ means faster than the baseline.",
     "可展开列表选择，或直接输入 ID": "Expand the list to choose, or type an ID directly",
     "可用模型列表": "Available models",
     "可选": "Optional",
@@ -3154,7 +3131,7 @@
     "模型 ID。点右侧箭头可展开 /models 返回的列表，也可直接手动输入。": "Model ID. Click the arrow on the right to expand the list returned by /models, or type it in manually.",
     "模型服务的上下文窗口（tokens），支持 400K / 1M，与上下文档位同单位；留空不限制。\n超预算判定：Decode 为 并发数 ×（该档上下文 + maxTokens），Prefill 固定为 1 ×（该档上下文 + maxTokens），超过上限即超预算。\n超出的组默认跳过，可勾选右侧「强制运行」照跑。": "The model service's context window (tokens); 400K / 1M are supported, in the same unit as the context levels. Leave empty for no limit.\nOver-budget test: concurrency x (the level's context + maxTokens) for Decode, always 1 x (the level's context + maxTokens) for Prefill; over the limit means over budget.\nGroups over the limit are skipped by default; check Force run on the right to run them anyway.",
     "Decode 每档每组一轮，样本数 = 并发数（Prefill 每档仅 1 条，固定 c1）；单路与总吞吐同分母（忙碌时间 = Σ活跃窗口 ÷ 并发数），故 c1 时两者相等；悬停单元格看 TTFT / 单路 / 总吞吐 / 成功数": "Decode runs one round per group per level, sample count = concurrency (Prefill runs just 1 request per level at c1); per-request and aggregate throughput share the same denominator (busy time = Σ active windows ÷ concurrency), so they are equal at c1; hover a cell to see TTFT / per-request / aggregate / successes",
-    "每类请求 = Decode 档位的随机上下文前缀 + 类别指令（深度思考要求先思考，其余要求不要思考）。\n同一类别各档位共用一条随机文本、小档位是大档位的前缀，同组请求复用同一 prompt，跨档位、跨并发都能命中前缀缓存。\n指令只是提示词层面约束，推理模型仍可能产生隐藏思考；如需从服务端关闭 thinking，可在下方「关闭思考额外 JSON 参数」填写（只对创意写作 / 代码生成 / 循环数数发送，深度思考类别不发送）。\n悬停单个类别可看该类别的说明。": "Each request type = a random context prefix at a Decode level + a category instruction (Deep thinking asks the model to think first; the others ask it not to think).\nAll context levels within a category share one random text, with smaller levels being prefixes of larger ones; requests in the same group reuse the same prompt, so prefix cache hits occur across context levels and concurrency levels.\nInstructions are only prompt-level constraints; reasoning models may still produce hidden thinking. To disable thinking on the server side, fill in \"Extra JSON to disable thinking\" below (sent only for Creative writing / Code generation / Cyclic counting, never for the Deep thinking category).\nHover a category to see its description.",
+    "每类请求 = Decode 档位的固定上下文前缀 + 类别指令（深度思考要求先思考，其余要求不要思考）。\n同一类别各档位共用一条跨运行固定的文本、小档位是大档位的前缀，同组请求复用同一 prompt，跨档位、跨并发可命中前缀缓存。\n指令只是提示词层面约束，推理模型仍可能产生隐藏思考；如需从服务端关闭 thinking，可在下方「关闭思考额外 JSON 参数」填写（只对创意写作 / 代码生成 / 循环数数发送，深度思考类别不发送）。\n悬停单个类别可看该类别的说明。": "Each request type = a fixed context prefix at a Decode level + a category instruction (Deep thinking asks the model to think first; the others ask it not to think).\nAll context levels within a category share the same text across runs, with smaller levels being prefixes of larger ones; requests in the same group reuse the same prompt, so prefix cache hits are possible across context levels and concurrency levels.\nInstructions are only prompt-level constraints; reasoning models may still produce hidden thinking. To disable thinking on the server side, fill in \"Extra JSON to disable thinking\" below (sent only for Creative writing / Code generation / Cyclic counting, never for the Deep thinking category).\nHover a category to see its description.",
     "每组 1 条：该组正式轮之前预热 1 条": "1 per group: warm up 1 request before the group's formal round",
     "没有匹配「{q}」的模型；已输入的 ID 仍会直接用于请求。": "No models match \"{q}\"; the ID you typed will still be used directly in requests.",
     "注：": "Note: ",
@@ -3178,8 +3155,8 @@
     // 旧类别 ID structured 的旧名称保留在目录中，只用于翻译历史记录里的旧组标签
     "结构化输出": "Structured output",
     "自动（推荐）": "Auto (recommended)",
-    "自动（推荐）：Decode 每个实际并发档 1 轮短 Decode + 全程 1 条长 Prefill": "Auto (recommended): 1 short Decode round per concurrency level that runs + 1 long Prefill overall",
-    "自动（推荐）：Decode 每个实际运行的并发档，在首个未跳过的 Decode 组之前，用最短档位跑一轮短上下文 Decode（并发数 = 该档）；Prefill 全程只在首个未跳过的 Prefill 组之前，用单并发跑一条最长可运行档位（c1；超限被跳过的档位不会为此多发请求）。只热需要的东西——Decode 的前缀缓存按内容键控、CUDA graph 按 batch 桶在启动时捕获，Prefill 的缓存则是故意要冷的，不做每组预热。\n每组 1 条：每档每组正式轮之前各跑 1 条同形状预热（旧行为，代价最高）。\n预热请求一律不计入统计；失败只记警告，除非是连接 / 鉴权级错误。": "Auto (recommended): for each concurrency level that actually runs Decode, one short-context Decode round at the shortest context level (concurrency = that level) before its first non-skipped Decode group; for Prefill, one longest runnable-level request at single concurrency (c1) before its first non-skipped Prefill group (skipped over-limit levels never cost a warm-up request). Warm only what is needed — Decode's prefix cache is keyed by content and CUDA graphs are captured at startup per batch bucket, while Prefill's cache is intentionally kept cold, with no per-group warm-up.\n1 per group: run 1 same-shape warm-up before the formal round of each group at each level (legacy behavior, highest cost).\nWarm-up requests are never counted in statistics; failures only log a warning, unless they are connection / auth-level errors.",
+    "自动（推荐）：Decode 按并发档和类别预热最长档，Prefill 预热一次": "Auto (recommended) — longest Decode per category and concurrency, one Prefill",
+    "自动（推荐）：每个并发档下，每个 Decode 类别首次测量前，单独发送一条该类别最长可运行档位的请求，最多生成 1 个 token。Prefill 全程只预热一次，使用最长可运行档位的随机输入。\n每组 1 条：每组正式测量前按该组参数预热一次。\n预热不计入测量结果。": "Auto (recommended) sends one request at the longest runnable context for each Decode category and concurrency level before its first measurement, with an output limit of 1 token. Prefill warms up once with fresh random input at its longest runnable level.\nOne per group uses the group settings before each measurement.\nWarm-ups are excluded from results.",
     "自动：正式测试前做一次兼容探测，服务端明确不支持时自动降级。没有 usage 就不估算 token，相关指标显示“—”。": "Auto: runs one compatibility probe before the formal test and degrades automatically if the server clearly doesn't support it. Without usage, tokens are not estimated and the related metrics show \"—\".",
     "自定义 Prompt 不同": "Custom prompt differs",
     "自定义名称 · ": "Custom name · ",
@@ -3210,10 +3187,10 @@
     "选择记录：{name}": "Select record: {name}",
     "逗号分隔，如 1,2,4。去重升序，每档 1–32，最多 8 档；只作用于 Decode：并发档做最外层，先跑完一档的全部 Decode 组别再进下一档。每档每组一轮，一轮就是该档并发数条同时在飞的请求。Prefill 每档固定只发 1 条（c1），与并发档无关；纯 Prefill 时此字段不生效。": "Comma-separated, e.g. 1,2,4. Deduplicated and sorted ascending, 1-32 per level, up to 8 levels. Applies to Decode only: concurrency levels form the outermost loop, and all Decode groups at one level finish before the next level starts. Each group runs one round per level, and a round is as many in-flight requests as that level's concurrency. Prefill always sends exactly 1 request per level (c1), independent of these levels; with Prefill only, this field has no effect.",
     "Prefill 的上下文档位，与 Decode 的档位互相独立：逗号分隔，最多 16 档，每档 1K–1024K；可写 2K / 1.5K 或直接写字符数（1K = 1024 字符，1M = 1024K）。每个档位只发 1 条正式请求（固定 c1，每请求重新随机以尽量保持冷缓存）。留空则不测 Prefill；两组都留空无法开始。": "Prefill context levels, independent of the Decode levels: comma-separated, up to 16 levels, each 1K–1024K; you can write 2K / 1.5K or a plain character count (1K = 1024 characters, 1M = 1024K). Each level sends exactly 1 formal request (fixed c1, re-randomized per request to keep the cache cold). Leave it blank to skip Prefill; leaving both blank prevents starting.",
-    "Decode 的上下文档位，与 Prefill 的档位互相独立：逗号分隔，最多 16 档，每档 1K–1024K；可写 2K / 1.5K 或直接写字符数（1K = 1024 字符，1M = 1024K）。Decode 用该规模的随机上下文做前缀、类别指令在末尾；同一类别里小档位是大档位的字符前缀、同组请求复用同一份上下文，便于命中服务端前缀缓存。留空则不测 Decode；两组都留空无法开始。": "Decode context levels, independent of the Prefill levels: comma-separated, up to 16 levels, each 1K–1024K; you can write 2K / 1.5K or a plain character count (1K = 1024 characters, 1M = 1024K). Decode uses a random context of that size as a prefix with the category instruction at the end; within a category smaller levels are character prefixes of larger ones, and requests in the same group reuse the same context to favor server-side prefix cache hits. Leave it blank to skip Decode; leaving both blank prevents starting.",
+    "Decode 的上下文档位，与 Prefill 的档位互相独立：逗号分隔，最多 16 档，每档 1K–1024K；可写 2K / 1.5K 或直接写字符数（1K = 1024 字符，1M = 1024K）。Decode 用该规模的固定上下文做前缀、类别指令在末尾；同一类别里小档位是大档位的字符前缀、同组请求复用同一份上下文，便于命中服务端前缀缓存。留空则不测 Decode；两组都留空无法开始。": "Decode context levels, independent of the Prefill levels: comma-separated, up to 16 levels, each 1K–1024K; you can write 2K / 1.5K or a plain character count (1K = 1024 characters, 1M = 1024K). Decode uses a fixed context of that size as a prefix with the category instruction at the end; within a category smaller levels are character prefixes of larger ones, and requests in the same group reuse the same context to favor server-side prefix cache hits. Leave it blank to skip Decode; leaving both blank prevents starting.",
     "这一组只作用于 Prefill：用自己的上下文档位，每档 1 条正式请求、固定单并发（c1）；档位留空则不测 Prefill。": "This block applies to Prefill only: it uses its own context levels, one formal request per level at fixed single concurrency (c1); leave its levels blank to skip Prefill.",
     "这一组只作用于 Decode：用自己的上下文档位、输出上限、并发档与任务类别；档位留空则不测 Decode。": "This block applies to Decode only: it uses its own context levels, output limit, concurrency levels and task categories; leave its levels blank to skip Decode.",
-    "两个模式共用：超时、预热、usage 统计。temperature 固定 0（采样温度只会带来输出长度抖动）。\n预热默认「自动」：Decode 每个实际运行的并发档 1 轮最短档位 + 全程 1 条最长可运行档位 Prefill（c1），不计入统计。": "Shared by both modes: timeout, warm-up and usage statistics. temperature is fixed at 0 (sampling temperature only adds noise to output length).\nWarm-up defaults to Auto: 1 round of the shortest level per Decode concurrency level that actually runs, plus 1 longest runnable-level Prefill request (c1) overall, neither counted in the statistics.",
+    "两个模式共用超时、预热和 usage 统计。temperature 固定为 0。\n自动预热使用最长可运行档位，Decode 每个并发档下每类一次，Prefill 全程一次。": "Both modes share timeout, warm-up and usage settings. Temperature is fixed at 0.\nAuto uses the longest runnable context once per category and concurrency level for Decode and once overall for Prefill.",
     "速度 tok/s 均值": "Speed tok/s mean",
     "部分响应缺少完整 usage：token 速度与吞吐显示为 —，可查看请求的字符速率。": "Some responses lack complete usage: token speed and throughput show as —; the character rate of the request is available.",
     "部分结果": "Partial results",
@@ -3242,7 +3219,6 @@
     "；": "; ",
     "；未启用预热。": "; warm-up disabled.",
     "；预热 {n} 条（每组正式轮之前 1 条，不计入统计）。": "; warm-up {n} requests (1 before each group's formal round, excluded from statistics).",
-    "；预热 {n} 条（自动：Decode 每个实际运行的并发档 1 轮最短档位{pre}，不计入统计）。": "; warm-up {n} requests (automatic: 1 round of the shortest context level for each concurrency level that runs Decode{pre}, excluded from statistics).",
     "8K Prefill · TTFT": "8K Prefill · TTFT",
     "Decode 吞吐矩阵": "Decode throughput matrix",
     "Decode 峰值总吞吐": "Decode peak aggregate throughput",
@@ -3382,7 +3358,6 @@
     if ((m = /^Decode · (.+) · (.+?)(?: 上下文)?$/.exec(s))) return "Decode · " + t(m[1]) + " · " + m[2];
     if ((m = /^并发 (\d+) ×（输入 (.+) \+ 输出 (\d+)）= (.+) > 上限 (.+)$/.exec(s)))
       return "c" + m[1] + " × (input " + m[2] + " + output " + m[3] + ") = " + m[4] + " > limit " + m[5];
-    if ((m = /^预热：并发 (\d+) · 短上下文 Decode（(.+)）$/.exec(s))) return "Warm-up: c" + m[1] + " short Decode (" + m[2] + ")";
     if ((m = /^预热：长上下文 Prefill（(.+) · c1）$/.exec(s))) return "Warm-up: long Prefill (" + m[1] + " · c1)";
     if ((m = /^预热：(.+)$/.exec(s))) return "Warm-up: " + loc(m[1]);
     if ((m = /^请求执行中：(.+?)(?: @并发 (\d+))?$/.exec(s))) return "Running: " + loc(m[1]) + (m[2] ? " @c" + m[2] : "");
@@ -5096,7 +5071,7 @@
     var m = /^Decode · (.+?) · /.exec(String(label || ""));
     return m ? m[1] : null;
   }
-  // 两侧 Decode 组是否在测不同任务：任务变了，速度 / TTFT 的百分比就没有可比意义。
+  // 两侧 Decode 组是否在测不同任务：任务变了，速度的百分比就没有可比意义。
   // 证据优先级：引擎存储的类别指令 > 组标签里的类别名；都拿不到就维持原行为（照旧算百分比）。
   function taskPromptDiffers(curRun, baseRun, g, bg) {
     var id = groupBaseId(g);
@@ -5159,7 +5134,7 @@
     var note = $("cmpNote");
     var r0 = function (v) { return v == null ? "-" : Math.round(v); };
     var fp = [b.run.id, cur.id, cur.status, b.run.status, modeSame ? "same" : "diff", concDiff ? lvB + "|" + lvA : "same", diffs.join(";"), state.lang,
-      rows.map(function (rw) { return rw.label + ":" + (rw.ok ? 1 : 0) + ":" + (rw.taskDiff ? 1 : 0) + ":" + r0(rw.bs.ttftMean) + ">" + r0(rw.cs.ttftMean) + "/" + r0(rw.bs.speedMean) + ">" + r0(rw.cs.speedMean); }).join("|")].join("#");
+      rows.map(function (rw) { return rw.label + ":" + (rw.ok ? 1 : 0) + ":" + (rw.taskDiff ? 1 : 0) + ":" + r0(rw.bs.speedMean) + ">" + r0(rw.cs.speedMean); }).join("|")].join("#");
     if (fp === state._cmpFp && !note.classList.contains("hide")) return;
     state._cmpFp = fp;
     note.innerHTML = "";
@@ -5176,28 +5151,27 @@
     if (rows.length) {
       var tbl = el("table", { "class": "cmp-tbl" });
       var trh = el("tr");
-      [t("分组"), t("TTFT 均值"), t("速度 tok/s 均值")].forEach(function (h) { trh.appendChild(el("th", { text: h })); });
+      [t("分组"), t("速度 tok/s 均值")].forEach(function (h) { trh.appendChild(el("th", { text: h })); });
       tbl.appendChild(trh);
       rows.forEach(function (rw) {
         var comparable = rw.ok && !rw.taskDiff;
         var tr = el("tr");
-        if (rw.taskDiff) tr.title = t("两边的任务 Prompt 不同：速度与 TTFT 的变化率没有可比意义，只保留原始值。");
+        if (rw.taskDiff) tr.title = t("两边的任务 Prompt 不同，只显示原始速度。");
         var nameTd = el("td", { "class": "grp-name", text: rw.label });
         if (rw.taskDiff) {
           // 逐行提示：本组两边的任务不同，因此只有原始值、没有变化率
           nameTd.appendChild(el("span", {
             "class": "cmp-flag",
-            title: t("两边的任务 Prompt 不同：速度与 TTFT 的变化率没有可比意义，只保留原始值。"),
+            title: t("两边的任务 Prompt 不同，只显示原始速度。"),
             text: t("任务不同")
           }));
         }
         tr.appendChild(nameTd);
-        tr.appendChild(cmpCell(rw.bs.ttftMean, rw.cs.ttftMean, "ms", comparable, false));
-        tr.appendChild(cmpCell(rw.bs.speedMean, rw.cs.speedMean, "", comparable, true));
+        tr.appendChild(cmpCell(rw.bs.speedMean, rw.cs.speedMean, comparable));
         tbl.appendChild(tr);
       });
       frag.appendChild(tbl);
-      frag.appendChild(el("div", { "class": "cmp-sub", text: t("只对比速度：TTFT 越低越好（▲ 为变慢）；速度取该组自身口径——Prefill 组为输入 token/s、Decode 组为输出生成 tok/s（▲ 为变快）。") }));
+      frag.appendChild(el("div", { "class": "cmp-sub", text: t("Prefill 显示输入速度，Decode 显示输出生成速度。▲ 表示比基线更快。") }));
     } else {
       frag.appendChild(el("div", { "class": "cmp-sub", text: t("两次运行没有可匹配的分组（上下文档位、Decode 类别或并发档不一致），仅展示参数差异。") }));
     }
@@ -5206,14 +5180,14 @@
     note.appendChild(frag);
     note.classList.remove("hide");
   }
-  function cmpCell(base, cur, unit, comparable, higherBetter) {
+  function cmpCell(base, cur, comparable) {
     var td = el("td");
-    var bs = base == null ? "—" : fmt(base, 0) + (unit || "");
-    var cs = cur == null ? "—" : fmt(cur, 0) + (unit || "");
+    var bs = base == null ? "—" : fmt(base, 0);
+    var cs = cur == null ? "—" : fmt(cur, 0);
     td.appendChild(el("span", { "class": "cmp-pair", text: bs + " → " + cs }));
     if (comparable && base != null && cur != null && base !== 0) {
       var pctChg = (cur - base) / base * 100;
-      var good = higherBetter ? pctChg >= 0 : pctChg <= 0;
+      var good = pctChg >= 0;
       var arrow = pctChg >= 0 ? "▲" : "▼";
       td.appendChild(el("span", { "class": "cmp-delta " + (good ? "up" : "down"), text: " " + arrow + Math.abs(pctChg).toFixed(0) + "%" }));
     }
@@ -5300,13 +5274,6 @@
     var v = speed === "agg" ? gs.aggTps : gs.speedMean;
     return numOk(v) ? v : null;
   }
-  // TTFT 与速度分开判可比：任务一致时 TTFT 与 usage 无关，即使算不出速度也能比较；
-  // 速度还要求两边都能算出同一口径的速率，否则只给原始值（不回退到字符速率）。
-  function cmpTtftComparable(m, base, verdict) {
-    if (!m || !base) return false;
-    if (m.state !== "measured" || base.state !== "measured") return false;
-    return verdict === "same" && numOk(m.ttft) && numOk(base.ttft) && base.ttft !== 0;
-  }
   function cmpRateComparable(m, base, verdict) {
     if (!m || !base) return false;
     if (m.state !== "measured" || base.state !== "measured") return false;
@@ -5328,7 +5295,7 @@
     if (!gs.success) return { state: "failed", gs: gs, err: groupErrText(hit) };
     return {
       state: "measured", g: hit, gs: gs,
-      ttft: gs.ttftMean, rate: cmpRateOf(hit, gs, speed),
+      rate: cmpRateOf(hit, gs, speed),
       success: gs.success, total: gs.planned != null ? gs.planned : gs.total
     };
   }
@@ -5430,7 +5397,7 @@
     th.setAttribute("aria-label", pickText + " · " + model + " · " + when);
     return th;
   }
-  // Prefill 单元格保留 TTFT、速度和成功数；Decode 单元格只比较速度。
+  // Prefill 单元格保留速度和成功数；Decode 单元格只比较速度。
   // 用分隔点和短标签区分；未测 / 超限跳过 / 已停止 / 失败与「算不出速率」各自可见。
   // isBase 为真时这一列就是基线本身，只给原始值，不与自己算百分比。
   function cmpCellNode(row, m, base, verdict, isBase, speed) {
@@ -5447,15 +5414,6 @@
     var rateOk = !isBase && cmpRateComparable(m, base, verdict);
     var line = el("div", { "class": "cmp-cell-row" });
     function sep() { return el("span", { "class": "cmp-metric-sep", "aria-hidden": "true", text: "·" }); }
-    if (!decode) {
-      var ttft = el("span", { "class": "cmp-metric" });
-      ttft.appendChild(el("span", { "class": "cmp-metric-k", text: "TTFT" }));
-      ttft.appendChild(el("span", { "class": "result-num", text: numOk(m.ttft) ? fmt(m.ttft, 0) : "—" }));
-      if (!isBase && cmpTtftComparable(m, base, verdict)) ttft.appendChild(cmpDelta(base.ttft, m.ttft, false));
-      ttft.title = t("TTFT (ms)：{v}", { v: numOk(m.ttft) ? fmt(m.ttft, 0) + "ms" : t("不可用") });
-      line.appendChild(ttft);
-      line.appendChild(sep());
-    }
     // 速度：Prefill 用有效吞吐，Decode 用单路 / 总吞吐，单位见共享图例
     var rateLabel = row.mode === "decode" ? (speed === "agg" ? t("总吞吐") : t("单路")) : t("速度");
     var sp = el("span", { "class": "cmp-metric" });
@@ -5464,7 +5422,7 @@
     // 算不出速率时区分原因：真缺 usage 才写「缺少 usage」，否则是隐藏推理 / 窗口不足等口径限制
     if (!numOk(m.rate)) sp.appendChild(el("span", { "class": "cmp-flag", text: rateMissingText(m.gs) }));
     else if (base && base.state === "measured" && numOk(base.rate)) {
-      if (rateOk) sp.appendChild(cmpDelta(base.rate, m.rate, true));
+      if (rateOk) sp.appendChild(cmpDelta(base.rate, m.rate));
       else if (!isBase) sp.appendChild(el("span", { "class": "cmp-flag unknown",
         text: verdict === "diff" ? t("任务不同") : verdict === "unknown" ? t("任务未知") : t("口径不可比") }));
     }
@@ -5480,18 +5438,18 @@
       line.appendChild(ok);
     }
     td.appendChild(line);
-    var detail = decode ? sp.title : t("c{c} · TTFT {ttft} · 速度 {rate} · 成功 {ok}/{n}", {
-      c: gConc(m.g), ttft: numOk(m.ttft) ? fmt(m.ttft, 0) + "ms" : "—",
+    var detail = decode ? sp.title : t("c{c} · 速度 {rate} · 成功 {ok}/{n}", {
+      c: gConc(m.g),
       rate: numOk(m.rate) ? fmt(m.rate, 1) : t("不可用"), ok: m.success, n: m.total });
     td.title = row.label + " · " + detail;
     td.setAttribute("aria-label", row.label + t("：") + detail);
     return td;
   }
   // 箭头只表示数值相对基线的方向（▲ 高于基线、▼ 低于基线），好坏由指标本身决定
-  function cmpDelta(base, cur, higherBetter) {
+  function cmpDelta(base, cur) {
     if (!numOk(base) || !numOk(cur) || base === 0) return document.createTextNode("");
     var pct = (cur - base) / base * 100;
-    var good = higherBetter ? pct >= 0 : pct <= 0;
+    var good = pct >= 0;
     return el("span", { "class": "cmp-delta " + (good ? "up" : "down"),
       text: (pct >= 0 ? "▲" : "▼") + Math.abs(pct).toFixed(0) + "%" });
   }
@@ -5542,7 +5500,7 @@
     panel.appendChild(head);
     var legend = el("div", { "class": "cmp-legend" });
     if (rows.some(function (g) { return g.mode === "prefill"; })) {
-      legend.appendChild(el("span", { text: "Prefill: TTFT (ms) · " + t("速度") + " (tok/s) · " + t("成功") }));
+      legend.appendChild(el("span", { text: "Prefill: " + t("速度") + " (tok/s) · " + t("成功") }));
     }
     if (decodeRow) legend.appendChild(el("span", { text: "Decode: " + t("速度") + " (tok/s)" }));
     panel.appendChild(legend);
@@ -5601,9 +5559,9 @@
     var guide = el("details", { "class": "cmp-guide" });
     guide.appendChild(el("summary", { text: t("口径与百分比说明") }));
     guide.appendChild(el("div", { "class": "result-panel-sub",
-      text: t("Prefill 速度为既有口径的有效吞吐（prompt tokens ÷ TTFT）；Decode 可切单路 / 总吞吐。") }));
+      text: t("Prefill 显示有效吞吐，Decode 可切换单路速度与总吞吐。") }));
     guide.appendChild(el("div", { "class": "result-panel-sub",
-      text: t("百分比 = 相对基线的变化：▲ 数值高于基线、▼ 低于基线（速度越高越好，TTFT 越低越好）。任务一致时 TTFT 可单独比较；速度还要两边同一口径都算得出，否则只给原始值，不做排名。") }));
+      text: t("▲ 表示速度高于基线，▼ 表示低于基线。仅在任务一致且双方都有相同口径的速度数据时显示百分比。") }));
     guide.appendChild(el("div", { "class": "result-panel-sub",
       text: t("「本次未测」「超限跳过」「已停止」是不同状态；有成功请求却算不出速率时标出「缺少 usage」。") }));
     guide.appendChild(el("div", { "class": "result-panel-sub",
